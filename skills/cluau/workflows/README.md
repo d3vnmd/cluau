@@ -16,3 +16,4 @@ check you did not run.
 | `retention-audit.md` | improve D1/D7, first session, reasons to return |
 | `ui-screen.md` | design or rebuild a screen/HUD |
 | `launch.md` | prepare a publish/launch or big update |
+| `asset-import.md` | make, export, check or import a 3D model; "my model is huge / sideways / untextured" |

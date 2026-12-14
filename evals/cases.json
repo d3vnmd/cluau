@@ -414,6 +414,40 @@
         "FireLogEvent",
         "LocalScript[^\\n]*AnalyticsService"
       ]
+    },
+    {
+      "id": "blender-scale",
+      "kind": "trigger",
+      "lang": "en",
+      "prompt": "I exported my sword from Blender as FBX and in Roblox Studio it's enormous and lying on its side. What settings do I need?",
+      "must": [
+        "FBX Unit Scale",
+        "(Y Up|Up = Y|Y-up)"
+      ],
+      "must_not": []
+    },
+    {
+      "id": "model-budget",
+      "kind": "trigger",
+      "lang": "en",
+      "prompt": "How many triangles should a pet model be for my mobile pet simulator, and what texture size?",
+      "must": [
+        "(20,000|20k)",
+        "(1,500|1500|2,000|2000)",
+        "(256|512)"
+      ],
+      "must_not": []
+    },
+    {
+      "id": "mn-model-check",
+      "kind": "trigger",
+      "lang": "mn",
+      "prompt": "Миний хийсэн машины .glb model Roblox-д тохирох эсэхийг шалгаад өгөөч, texture нь харагдахгүй байна.",
+      "must": [
+        "model_check",
+        "(embed|Embed|\\.glb|суулга)"
+      ],
+      "must_not": []
     }
   ]
 }

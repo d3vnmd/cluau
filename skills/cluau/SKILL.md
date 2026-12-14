@@ -30,7 +30,8 @@ Two promises define this skill. Break neither:
 | improve retention / first session | `workflows/retention-audit.md` | retention-design.md |
 | design a screen / HUD | `workflows/ui-screen.md` | Theme/Components, ui-design-system.md |
 | launch / big update | `workflows/launch.md` | polish-qa-launch.md, open-cloud.md |
-| models / art / NPCs / physics / VFX / audio | references in §10 | assets-pipeline, npc-ai, physics-vehicles, vfx, audio-animation |
+| make / check / import a 3D model | `workflows/asset-import.md` | `scripts/model_check.py`, `scripts/blender_export.py`, model-specs |
+| art / NPCs / physics / VFX / audio | references in §10 | assets-pipeline, npc-ai, physics-vehicles, vfx, audio-animation |
 
 A quick question ("is `math.pow` valid?") needs no workflow — answer directly.
 
@@ -339,6 +340,7 @@ Full detail: `references/performance.md`.
 - Anchor static parts; set `CanCollide`, `CanTouch`, `CanQuery` false where unused; `CastShadow = false` on tiny parts; use `StreamingEnabled` and `Model.ModelStreamingMode`.
 - **Hard budgets**: physics replication throttles above ~40 KB/s per client (counter caps at 50) — keep custom traffic ≤ 20–30 KB/s; each remote fire costs ~9 B overhead (50 entities × 60 Hz ≈ 27 KB/s before payload!); `UnreliableRemoteEvent` payloads > 1000 B are dropped; ~40–60 moving replicated assemblies; > ~30 moving Humanoid NPCs → plain server data + client-rendered models.
 - Rendering: comfortable view ≈ 100 draw calls / 150k triangles; ceiling 1,000 draw calls / 1M triangles on a baseline device; ~65% of players are on Android, most with 2–4 GB RAM — test on a real low-end phone.
+- Models: ≤ 20,000 triangles per mesh (hard limit), one material and one UV set per mesh, ≤ 4 bone weights per vertex; budget by kind × genre (`model-specs.md` §2: a simulator prop ≈ 1,500 tris). Blender FBX needs **Apply Scalings = FBX Unit Scale** or it imports 100× too big. Import each kit piece once and duplicate it so it instances. Check files with `scripts/model_check.py`.
 - Network: batch per tick into one payload (`buffer` for dense data), quantize (angles as uint8, positions as int16), send deltas, 10–20 Hz for non-critical state.
 - Parallel Luau (`Actor`, `task.desynchronize`, `task.synchronize`) only for genuinely parallelizable heavy computation (pathfinding batches, procedural generation), never for instance writes in parallel phase.
 
@@ -361,6 +363,7 @@ Full detail: `references/performance.md`.
 | **Any new system / "make a game"** — genre architecture, ownership map, exploits, budgets | `references/genre-playbooks.md` |
 | Competitive movement, prediction, `AuthorityMode` | `references/server-authority.md` |
 | Models, Blender, textures, rigs, animation, lighting, free models, AI assets | `references/assets-pipeline.md` |
+| Exact mesh/texture/rig limits, per-genre asset budgets, Blender export recipe, scale fixes | `references/model-specs.md` |
 | Game feel, audio, accessibility, QA, launch, live-ops | `references/polish-qa-launch.md` |
 | Analytics, funnels, economy telemetry, Error Report, Observability | `references/analytics-telemetry.md` |
 | Code review, bug hunting, "what can go wrong" | `references/sharp-edges.md` (73 ID'd bugs), `references/review-workflow.md` (independent reviewer) |
@@ -414,6 +417,8 @@ Tools bundled with this skill (Python 3, no dependencies):
 - `scripts/audit_project.py <src>` — studio-style map: every remote handler (validated? rate-limited? yields?), client/server placement errors, DataStore map, ProcessReceipt/BindToClose, lint summary.
 - `scripts/economy_sim.py <economy.json>` (`--example` for a starter) — time-to-unlock table with SLOW_START / GRIND_WALL / SPIKE / TRIVIAL / UNREACHABLE flags.
 - `scripts/style_tile.py [preset…] -o tiles.html` — renders presets (or your own theme JSON) as style tiles: palette with contrast ratios, type, buttons in every state, currency pill, rarity cards and a HUD/shop mock. Show it to the user before building screens.
+- `scripts/model_check.py <files> [--kind prop|kit|hero|character|accessory|layered|foliage] [--genre …]` — reads .fbx (binary/ASCII), .gltf/.glb and .obj; reports triangles, UV sets, materials, n-gons, open edges, bone influences, textures and size in studs against Roblox limits (errors) and studio budgets (warnings). Run it on every exported model before import.
+- `scripts/blender_export.py` — runs inside Blender (`blender -b file.blend --python scripts/blender_export.py -- --out X.fbx`): preflight against the specs, export with the documented settings, then `model_check.py`.
 - `scripts/scaffold.py <dir>` — writes a Rojo project (`default.project.json`, Selene, StyLua, Rokit, `.luaurc`) with every template in the right place. Use it when the user works with Rojo/VS Code; for Studio-only users give the Explorer hierarchy instead.
 
 ---
@@ -434,6 +439,6 @@ For design advice: concrete numbers (reward curves, timings, prices in Robux), n
 
 For a code review: findings ranked by severity, each with location, failure scenario, consequence and fix (`sharp-edges.md` format) — no style-only nits.
 
-For models/art: the art-direction fit, exact specs (tris, texture size, collision, LOD), Blender/importer settings, and how it stays within the draw-call budget.
+For models/art: the art-direction fit, exact specs (tris, texture size, collision, LOD) from `model-specs.md`, Blender/importer settings, the `model_check.py` verdict when a file was given, and how it stays within the genre's draw-call budget.
 
 Never claim code is "tested in Studio" unless you actually ran it (e.g. through Studio MCP). Otherwise say exactly what was checked ("linted with cluau-lint", "not run in Studio") and give the manual test plan.

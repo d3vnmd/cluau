@@ -2,7 +2,7 @@
 
 > Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
 
-Verified against Roblox Creator Hub docs (creator-docs, 2026-11). Use this whenever the user asks about models, meshes, Blender, textures, materials, rigs, animations, free models, the Creator Store, or AI-generated assets.
+Verified against Roblox Creator Hub docs (creator-docs, 2026-12). Use this whenever the user asks about models, meshes, Blender, textures, materials, rigs, animations, free models, the Creator Store, or AI-generated assets. **Exact limits, per-genre budgets, the step-by-step Blender recipe and the model checker are in `model-specs.md`.**
 
 ## Contents
 1. The quality bar (what "good model" means on Roblox)
@@ -11,6 +11,7 @@ Verified against Roblox Creator Hub docs (creator-docs, 2026-11). Use this whene
 4. 3D Importer options
 5. Textures, UVs, PBR (SurfaceAppearance / MaterialVariant)
 6. Performance: instancing, LOD (SLIM), collision, budgets
+6b. Procedural models and custom terrain materials
 7. Rigging & animation
 8. Lighting & environment
 9. AI-generated assets (Cube / Assistant / Studio MCP)
@@ -31,13 +32,17 @@ A good Roblox asset is **readable at gameplay distance, consistent with the game
 
 ## 2. Mesh & rig specifications
 
-- **≤ 20,000 triangles per mesh** (Creator Store models too; CSG results above 20k are simplified or error). Avatar rigid/layered/eye accessories ≤ 4k each.
+Full table with sources: `model-specs.md` §1. Check any exported file with `python3 scripts/model_check.py <file> --kind <kind> --genre <genre>` before importing it.
+
+- **≤ 20,000 triangles per mesh** (Creator Store models too; CSG results above 20k are simplified or error). Avatar rigid/layered/eye accessories ≤ 4k each; an R15 body ≤ 10,742 (head 4,000, torso 1,750, each limb 1,248).
 - Watertight, quads where possible, no N-gons, no zero-thickness geometry.
 - **One UV set**, UVs in 0–1 space (overlaps allowed), **one material per mesh**.
 - Rigs: ≤ **4 bone influences per vertex**; bones frozen at scale 1 / rotation 0; root bone at origin with no influences; **one animation per FBX**.
 - Importer naming: `_Att` → Attachment, `_OuterCage` → WrapTarget, `_InnerCage`+`_OuterCage` → WrapLayer, FACS heads → FaceControls.
 
 ## 3. Blender → Studio
+
+Step-by-step recipe, a measured scale table and `scripts/blender_export.py` (preflight + export inside Blender): `model-specs.md` §4–5. Short version:
 
 - Scene Properties → Units → **Unit System = None** (1 unit ≈ 1 stud). Blender is Z-up, Studio is Y-up.
 - **FBX:** Apply Scalings = **FBX Unit Scale**, Forward = **Z Forward**, Up = **Y Up**, Path Mode = **Copy** + **Embed Textures**, Armature: **Add Leaf Bones off**, **Bake Animation off** unless exporting keyframes/FACS.
@@ -63,7 +68,7 @@ Formats: `.fbx`, `.gltf`, `.obj` (fbx/gltf carry hierarchy, PBR, cages, rigs, an
 | ~5×5 studs | 256² |
 | ~10×10 studs | 512² |
 | ~20×20 studs | 1024² |
-| Hero asset | up to 2048–4096² (docs conflict: one page says 4096 max, others 1024 — default to ≤ 1024 for props) |
+| Hero asset | 1024², 2048² only for a true close-up hero. Import accepts up to 4096²; Marketplace avatar items allow 2048²; PBR guidance tops out at 1024² for a full character |
 
 - Normal maps: **OpenGL tangent space** only. Roughness/metalness/emissive: single-channel grayscale.
 - **SurfaceAppearance** (per mesh): Color, Normal, Roughness, Metalness, **Emissive** (mask + strength + tint). `AlphaMode`: Overlay (default, reveals `MeshPart.Color`), Opaque, Transparency, TintMask (great for player-recolorable items).
@@ -82,10 +87,51 @@ Formats: `.fbx`, `.gltf`, `.obj` (fbx/gltf carry hierarchy, PBR, cages, rigs, an
 - Shadows auto-disable below graphics quality 4; set `CastShadow = false` on small props and edge foliage.
 - Profile with **Scene Analysis** (Window → Performance Summary) and on a **real low-end Android** device (≈65% of players are on Android; ~60% of those have 2–4 GB RAM).
 
+## 6b. Procedural models and custom terrain materials
+
+**`ProceduralModel`** (stable, works in Edit and in live games): a Model whose contents are rebuilt by a generator `ModuleScript` (its `Generator` property) whenever `Size` or its attributes change. Use it for stairs, fences, shelves, railings, bridges: anything a level designer resizes. The generator returns `Attributes` (defaults) and `OnGenerate(params, targetContainer)`; build around the origin into `targetContainer`, never touch the DataModel directly, and call `params:Pause()` inside loops (heavy generators otherwise hit Script Timeout).
+
+```lua
+--!strict
+-- Generator module for a ProceduralModel: a staircase that fills the model's Size.
+local Stairs = {}
+
+Stairs.Attributes = {
+	StepHeight = 1,
+}
+
+type Params = {
+	Size: Vector3,
+	Attributes: typeof(Stairs.Attributes),
+	Pause: (self: any) -> (),
+}
+
+function Stairs.OnGenerate(params: Params, targetContainer: GeneratedFolder)
+	local size = params.Size
+	local stepHeight = math.max(params.Attributes.StepHeight, 0.2)
+	local count = math.max(math.floor(size.Y / stepHeight), 1)
+	local depth = size.Z / count
+	for i = 0, count - 1 do
+		params:Pause()
+		local step = Instance.new("Part")
+		step.Anchored = true
+		step.Size = Vector3.new(size.X, stepHeight, depth)
+		step.CFrame = CFrame.new(0, -size.Y / 2 + stepHeight * (i + 0.5), -size.Z / 2 + depth * (i + 0.5))
+		step.Parent = targetContainer
+	end
+end
+
+return Stairs
+```
+
+Limits: no generation inside `Actor`s, a ProceduralModel can't become a Package, and joints made by draggers don't survive regeneration. Creator Store procedural models arrive with their generator sandboxed. Wait for a runtime build with `ProceduralModel:WaitForGenerationAsync()`; read failures from `ProceduralModel.GenerationError`.
+
+**Custom terrain materials** (stable): terrain has 64 material slots. Slot 0 is Air, 1 is Water, 2–22 are the default materials and **23–63 are free** (41 custom materials in a new place). `Terrain:SetMaterialSlot(slot, baseMaterial, variantName, color)` sets a base material (physics and sounds), an optional `MaterialVariant` from MaterialService whose `BaseMaterial` matches (or `""`) and a tint. Paint a custom slot by writing its index into the `SolidMaterialIndex` channel with `Terrain:WriteVoxelChannels()`; `Terrain:ReadVoxels()` and the `SolidMaterial` channel report every custom material as Grass, so read `SolidMaterialIndex` back with `Terrain:ReadVoxelChannels()`. `Terrain:GetMaterialSlot()` returns nil for a free slot and `Terrain:ResetMaterialSlot()` clears one. The Terrain Editor shows custom materials only after enabling **Expanded Terrain** on Workspace (it restarts the place and also shrinks terrain storage). Use it for a red cliff, several grass shades or biome paths instead of `MaterialService:SetBaseMaterialOverride()` restyling a material everywhere.
+
 ## 7. Rigging & animation
 
 - R15 has 15 poseable joints; **Advanced R15** adds up to 37 optional joints (hands, shoulders, spine).
-- `StarterPlayer.AvatarJointUpgrade` replaces Motor6D with **AnimationConstraints** (kinematic or force-based) for physics-driven motion. The **Character Controller Library** (`require("@rbx/AvatarAbilities")`) is the recommended controller for new games.
+- `StarterPlayer.AvatarJointUpgrade` replaces Motor6D with **AnimationConstraints** (kinematic or force-based) for physics-driven motion. **From 2027-02-18 every R15 game gets it with no opt-out**: code that finds Motor6Ds, writes `C0`/`C1` or moves rig attachments breaks. Import custom characters with the Importer's *Constraint Type = Joint Upgrade* so NPCs use the same joints as players. The **Character Controller Library** (`require("@rbx/AvatarAbilities")`) is the recommended controller for new games.
 - Play animations via `Animator:LoadAnimation` (never `Humanoid:LoadAnimation`). Priorities: Idle < Movement < Action < Action2–4 < Core.
 - Animation events: editor markers + `AnimationTrack:GetMarkerReachedSignal()`.
 - **IKControl** (Type, EndEffector, Target, ChainRoot) for look-at, foot planting, hand-on-weapon.
@@ -97,7 +143,7 @@ Formats: `.fbx`, `.gltf`, `.obj` (fbx/gltf carry hierarchy, PBR, cages, rigs, an
 - `Lighting.Technology` is superseded by **`Lighting.LightingStyle`** (Realistic / Soft) + **`PrioritizeLightingQuality`**. Retro look: Soft style + `ColorGradingEffect` Retro tonemapper.
 - Mood presets (starting points): *cozy* = warm ClockTime 16–17, soft Atmosphere haze, low contrast; *horror* = low ambient, dense Atmosphere, cold ColorCorrection, few shadow-casting lights; *sci-fi* = cool ambient, Bloom on emissives only, crisp shadows.
 - Post-processing with purpose: Blur behind menus, ColorCorrection red at low health, DepthOfField for shop focus, SunRays tied to time of day. Keep effects few on mobile.
-- Terrain: 4×4×4 voxels; heightmap/colormap import; custom terrain materials via MaterialVariants.
+- Terrain: 4×4×4 voxels; heightmap/colormap import; up to 41 custom terrain materials via `Terrain:SetMaterialSlot()` (§6b).
 
 ## 9. AI-generated assets
 

@@ -31,11 +31,22 @@ Modern strict Luau · Exploit-proof networking · Session-locked DataStores · F
 | Хэсэг | Агуулга |
 |---|---|
 | `SKILL.md` | Гол "prompt": ажиллах дараалал, заавал хийх өөрийгөө шалгах жагсаалт, архитектур, аюулгүй байдал, UI зарчим, өгөгдөл, монетизаци, гүйцэтгэл |
-| `references/` | 29 гүнзгий гарын авлага (шинэ: **analytics/telemetry**, UI дэлгэцийн 10 жор): modern Luau, deprecated API (албан ёсны docs-оос автоматаар үүсгэсэн 616 API), архитектур, **тоглоомын 14 төрлийн playbook**, Server Authority, аюулгүй байдал, DataStore, UI design system, гүйцэтгэлийн хатуу төсөв, монетизаци ба 2026 оны бодлого, **3D загвар/Blender/asset pipeline**, **polish, QA, launch**, sharp-edges (73 алдаа), toolchain, монгол нэр томьёо |
+| `references/` | 30 гүнзгий гарын авлага (шинэ: **3D загварын хэмжээ, төсөв, Blender жор**, analytics/telemetry, UI дэлгэцийн 10 жор): modern Luau, deprecated API (албан ёсны docs-оос автоматаар үүсгэсэн 616 API), архитектур, **тоглоомын 14 төрлийн playbook**, Server Authority, аюулгүй байдал, DataStore, UI design system, гүйцэтгэлийн хатуу төсөв, монетизаци ба 2026 оны бодлого, **3D загвар/Blender/asset pipeline**, **polish, QA, launch**, sharp-edges (73 алдаа), toolchain, монгол нэр томьёо |
 | `templates/` | 31 бэлэн Luau модуль (шинэ: `PlayerTextService`, `TelemetryService`) (`Restock`, `LiveOpsService`, `NpcService`, `AudioController` шинээр орсон): bootstrap, `Net`, `Guard`, `RateLimiter`, `Trove`, `Config`, `BufferCodec`, session-lock-той `DataService`, давхардалгүй `MonetizationService`, `ShopService`, `ModerationService`, **`TradeLogic`/`TradeService` (dupe-гүй солилцоо)**, **`RoundService`**, **`LeaderboardService`**, **`InputController` (Input Action System)**, `MovementService`, `Theme` (+ **7 дизайн preset**), `Components` (spring хөдөлгөөнтэй товч), `Spring`, `UIController` |
 | `scripts/luau_lint.py` | 65 гар дүрэм (шинэ: хуучирсан `.magnitude`/`cf.p`/`:lerp`, R15 `Motor6D`, хурд хязгааргүй текст) (аюулгүй байдлын CL110–CL118 орсон) + **Roblox-ийн албан ёсны docs-оос үүсгэсэн 391 deprecated нэр**. Зөв Luau-г (`math.pow`, `unpack`) буруу гэж тэмдэглэдэггүй |
+| `scripts/model_check.py` | **3D загвар шалгагч:** `.fbx`/`.gltf`/`.glb`/`.obj` файлыг уншиж triangle, UV, материал, n-gon, нүх, ясны жин, texture, хэмжээг (stud-ээр) Roblox-ийн хязгаар болон төрөл тус бүрийн төсөвтэй харьцуулна |
+| `scripts/blender_export.py` | Blender дотор ажиллана: экспортоос өмнө шалгаад, Roblox-ийн албан ёсны тохиргоогоор экспортлоод, `model_check.py`-р дахин шалгана |
 | `scripts/scaffold.py` | Rojo төсөл үүсгэгч (Selene, StyLua, Rokit, `.luaurc`) |
 | `scripts/style_tile.py` | **Style tile:** өнгө, фонт, товчны бүх төлөв, HUD/дэлгүүрийн жишээг HTML-ээр зурж, код бичихээс өмнө харуулна |
+
+### 1.6 хувилбарт юу шинэ вэ? — 3D загвар том студи шиг
+
+- **Загвар шалгагч (`model_check.py`):** `.fbx` (binary ба ASCII), `.gltf`, `.glb`, `.obj` файлыг ямар ч програм суулгалгүй уншаад Roblox-д орох эсэхийг хэлнэ: 20,000 triangle-ийн хязгаар, нэг UV, нэг материал, 4-өөс олон ясны жин, нэгээс олон анимэйшн, хэт том texture, нүхтэй mesh, хэмжээ stud-ээр. Blender-ийн жинхэнэ экспорт болон assimp-ийн 50 гаруй туршилтын файл дээр шалгасан.
+- **"Загвар 100 дахин том орж ирлээ" асуудлыг шийдсэн:** Blender-ийн анхны FBX тохиргоо загвар бүрт 100× scale тавьдгийг Blender 5.3 дээр хэмжиж баталгаажуулсан. Skill одоо яг ямар тохиргоо хэрэгтэйг хэлж, шалгагч нь үүнийг автоматаар барина.
+- **Blender-ийн туслах скрипт (`blender_export.py`):** Blender дотроос экспортлохоос өмнө units, transform, triangle, UV, материал, ясны жин, cage, action-ийг шалгаж, алдаа байвал экспортлохгүй. Албан ёсны тохиргоогоор (FBX Unit Scale, Y Up, Embed Textures, Leaf Bones off) экспортлоно. Жинхэнэ Blender 5.3 дээр туршсан.
+- **Төрөл бүрийн төсөв:** prop, kit, hero, character, accessory, layered, foliage × obby, simulator, tycoon, social, shooter, horror, RPG, racing. Жишээ нь simulator-ын prop ≈ 1,500 triangle, 512² texture.
+- **Шинэ гарын авлага `model-specs.md`:** хатуу хязгаарууд (эх сурвалжтай), texture-ийн хэмжээ, scale/тэнхлэг, Blender/Maya жор, Studio-ийн import тохиргоо, collision/SLIM, "шинж тэмдэг → шалтгаан → засвар" хүснэгт.
+- **Платформын шинэчлэл:** `ProceduralModel` (хэмжээ өөрчлөхөд дахин үүсдэг шат, хашаа), terrain-ийн 41 өөрийн материал (`Terrain:SetMaterialSlot`), 2027-02-18-ны Avatar Joint Upgrade-д бэлтгэх import тохиргоо.
 
 ### 1.5 хувилбарт юу шинэ вэ? — Roblox-ийн хамгийн сүүлийн өөрчлөлтүүд, том студийн хэмжилт
 
@@ -145,14 +156,15 @@ cluau/
 ├── .claude-plugin/            plugin.json + marketplace.json (Claude Code plugin)
 ├── skills/cluau/
 │   ├── SKILL.md               the core prompt (operating loop, rules, self-review gate)
-│   ├── references/            29 deep-dive guides, loaded on demand
+│   ├── references/            30 deep-dive guides, loaded on demand
 │   │   ├── luau-modern.md         strict types, task library, idioms, pitfalls
 │   │   ├── deprecated-apis.md     hand-written migration guide + "NOT deprecated" table
 │   │   ├── deprecated-index.md    GENERATED from official docs: 616 deprecated members
 │   │   ├── platform-features.md   GENERATED: Roblox's agent-facing "use this now" feed
 │   │   ├── genre-playbooks.md     14 genres: ownership, data, exploits, budgets, monetization
 │   │   ├── server-authority.md    AuthorityMode=Server, BindToSimulation, limits
-│   │   ├── assets-pipeline.md     Blender/FBX/glTF, meshes, PBR, LOD, rigs, lighting, free models
+│   │   ├── assets-pipeline.md     art direction, PBR, LOD, rigs, lighting, procedural models, free models
+│   │   ├── model-specs.md         hard limits, kind × genre budgets, Blender recipe, scale fixes, import settings
 │   │   ├── polish-qa-launch.md    game feel, audio, accessibility, device lab, launch checklist
 │   │   ├── analytics-telemetry.md funnels, economy, limits, Error Report / Observability workflow
 │   │   ├── sharp-edges.md         73 ID'd bugs that ship (review format)
@@ -181,16 +193,18 @@ cluau/
 │   │   ├── migrate_legacy.py  safe automatic modernization of legacy Luau
 │   │   ├── audit_project.py   remote/placement/persistence map of a codebase
 │   │   ├── economy_sim.py     progression simulator with grind-wall detection
+│   │   ├── model_check.py     .fbx/.gltf/.glb/.obj checker vs Roblox limits and genre budgets (stdlib only)
+│   │   ├── blender_export.py  runs in Blender: preflight + export with the documented settings
 │   │   └── style_tile.py      renders theme presets as HTML style tiles (palette, type, buttons, HUD mock)
 │   └── assets/
 │       ├── project/           default.project.json, selene.toml, stylua.toml, rokit.toml, .luaurc
 │       └── themes/            7 design presets (JSON source of truth)
-├── skills/cluau/workflows/    10 step-by-step playbooks (new game, debug, migrate, audits, UI, launch)
+├── skills/cluau/workflows/    11 step-by-step playbooks (new game, debug, migrate, audits, UI, launch, 3D assets)
 ├── agents/cluau-reviewer.md   independent adversarial reviewer (Claude Code plugin agent)
-├── evals/cases.json           30 Mongolian/English behavioral evals
+├── evals/cases.json           33 Mongolian/English behavioral evals
 ├── tests/
 │   ├── luau/                  Lune specs for pure templates + compile check of every template (117 tests)
-│   ├── fixtures/              good/bad/security fixtures for the linter
+│   ├── fixtures/              good/bad/security fixtures for the linter; Blender-exported models
 │   └── test_*.py              linter, eval-grader tests
 ├── tools/
 │   ├── build.py               validate + package release zips
@@ -237,6 +251,12 @@ cd my-game && rokit install && rojo serve
 
 # Preview the UI presets (or your own theme JSON) before building screens
 python3 skills/cluau/scripts/style_tile.py candy orbit -o tiles.html
+
+# Check exported 3D models against Roblox limits and a genre budget
+python3 skills/cluau/scripts/model_check.py Sword.glb --kind hero --genre shooter
+
+# Inside Blender: preflight + export with the documented settings
+blender -b Crate.blend --python skills/cluau/scripts/blender_export.py -- --out Crate.fbx
 ```
 
 Suppress a finding with `-- cluau-ignore CL060` on the line, or `--!cluau-ignore-file` in the first lines of a file.
@@ -263,6 +283,7 @@ The **Release** workflow tests, packages and publishes the GitHub Release with i
 |---|---|---|
 | Lune unit tests | Pure template logic (trades, buffers, limits, validation) behaves under edge cases | `lune run tests/luau/run.luau` |
 | cluau-lint | No deprecated/unsafe patterns, security smells, UI slop | `python3 skills/cluau/scripts/luau_lint.py <src>` |
+| Model check | Exported models fit Roblox limits and the genre budget (tested on real Blender exports) | `python3 skills/cluau/scripts/model_check.py <files>` |
 | API verifier | Every API the skill mentions exists in Roblox's official docs | `python3 tools/verify_api_refs.py <creator-docs>` |
 | Independent review | A fresh agent with no author context hunts shippable defects | `cluau-reviewer` agent / `references/review-workflow.md` |
 | Evals | The skill triggers, answers in Mongolian, and emits lint-clean code | `python3 tools/run_evals.py run --cmd "claude -p"` |

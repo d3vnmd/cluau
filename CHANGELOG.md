@@ -6,6 +6,37 @@ All notable changes to **cluau** are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-14
+
+3D-model release: the skill now checks real model files, knows the exact numbers, and gives a Blender
+recipe that was verified by exporting with Blender 5.3.1 and measuring the result.
+
+### Added
+- **`scripts/model_check.py`** (standard library only): reads FBX 7.x binary (32- and 64-bit headers, zlib
+  arrays) and ASCII, glTF, GLB and OBJ; reports per mesh triangles, vertices, UV sets, materials, n-gons, open
+  edges, bone influences and size in studs; measures embedded or adjacent textures from their headers. Hard
+  Roblox limits are errors (20k triangles, 4 influences, 1 UV set, 1 animation, 4096/2048 textures, 2048-stud
+  parts, 4k accessories, R15 body groups, cages); studio budgets by `--kind` × `--genre` are warnings.
+  `--json`, `--strict`, `--print-budgets`. Validated on Blender exports and ~50 assimp sample files.
+- **`scripts/blender_export.py`**: runs inside Blender 4.2+ (tested on 5.3): preflight (units, transforms,
+  triangles after modifiers, n-gons, UV maps, materials, weights, root weights, cages, actions), export with the
+  documented FBX/glTF settings, then `model_check.py`. Never saves the `.blend`.
+- **`references/model-specs.md`**: hard limits with sources, kind × genre budgets (generated from the tool and
+  tested to match), texture sizing, a measured scale table (Blender's default FBX imports 100× too big),
+  Blender and Maya recipes, Studio import settings, collision/render fidelity/instancing/SLIM, symptom → fix.
+- **`workflows/asset-import.md`**: brief → block out → preflight/export → check → import → set up → verify → report.
+- `assets-pipeline.md` §6b: `ProceduralModel` generators (with a compiled example) and custom terrain
+  materials (`Terrain:SetMaterialSlot`, slots 23–63, `SolidMaterialIndex`).
+- `tests/test_model_check.py` (26 tests): Blender fixtures plus byte-level FBX 7.4/7.5/7.7, ASCII FBX, OBJ,
+  glTF and GLB writers; the budget table in the reference is tested against the tool.
+- 3 evals (Blender scale, model budgets, Mongolian model check).
+
+### Changed
+- `assets-pipeline.md`: texture-size contradiction resolved (import 4096, Marketplace 2048, PBR guidance 1024),
+  R15 body triangle limits, the 2027-02-18 Avatar Joint Upgrade and *Constraint Type = Joint Upgrade* on import.
+- SKILL.md router, performance rules, reference map, tools list and model response format point at the new
+  tools and reference.
+
 ## [1.5.0] - 2026-12-14
 
 Freshness + studio-practice release: resynced with Roblox's 2026-12-12 docs, caught the deprecations and
@@ -248,7 +279,8 @@ big-studio practice, with ideas adapted from excaldev/ro-engineer (MIT).
 - `tools/build.py` validation and packaging; CI and tag-driven GitHub Release workflows.
 - Bilingual (Mongolian / English) README, example prompts, contributing guide.
 
-[Unreleased]: https://github.com/d3vnmd/cluau/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/d3vnmd/cluau/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/d3vnmd/cluau/releases/tag/v1.6.0
 [1.5.0]: https://github.com/d3vnmd/cluau/releases/tag/v1.5.0
 [1.4.0]: https://github.com/d3vnmd/cluau/releases/tag/v1.4.0
 [1.3.0]: https://github.com/d3vnmd/cluau/releases/tag/v1.3.0
