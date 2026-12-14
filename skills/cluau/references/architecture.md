@@ -1,6 +1,6 @@
 # Architecture — Where Code Lives and Why
 
-> Last verified: 2026-11-22 against Roblox/creator-docs @ a23352b (docs snapshot 2026-11-21). Re-verify with `tools/verify_api_refs.py`.
+> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
 
 ## Contents
 1. The replication model in one page

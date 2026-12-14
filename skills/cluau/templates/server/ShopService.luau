@@ -2,7 +2,7 @@
 --[[
 	ShopService — example of a fully validated client request (soft-currency purchase + equip).
 	Location: ServerScriptService/Services/ShopService (ModuleScript)
-	Depends on: DataService, Shared/{Config, Net, Guard, RateLimiter}
+	Depends on: DataService, TelemetryService, Shared/{Config, Net, Guard, RateLimiter}
 
 	Client sends INTENT only: RequestPurchase(itemId). Price and ownership are decided here.
 ]]
@@ -15,6 +15,7 @@ local Guard = require(Shared:WaitForChild("Guard"))
 local Net = require(Shared:WaitForChild("Net"))
 local RateLimiter = require(Shared:WaitForChild("RateLimiter"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local Telemetry = require(script.Parent:WaitForChild("TelemetryService"))
 
 local MAX_ID_LENGTH = 40
 local EQUIP_SLOT = "Cosmetic"
@@ -61,6 +62,8 @@ local function onRequestPurchase(player: Player, itemId: unknown)
 		d.Inventory[item.id] = 1
 	end)
 	notify(player, "success", `{item.displayName} unlocked`)
+	-- Sinks vs sources is the first chart a live game needs (is the economy inflating?).
+	Telemetry.Economy(player, "Sink", "Coins", item.price, data.Coins, "Shop", item.id)
 end
 
 local function onRequestEquip(player: Player, itemId: unknown)

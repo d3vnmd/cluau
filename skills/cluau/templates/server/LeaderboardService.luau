@@ -31,6 +31,9 @@ local FLUSH_SECONDS = 60
 local READ_SECONDS = 45
 local LIVE_EXPIRATION = 8 * 24 * 60 * 60 -- a little over a week (max allowed is 45 days)
 local SECONDS_PER_WEEK = 7 * 24 * 60 * 60
+-- Unix time 0 was a Thursday, so floor(os.time() / week) would reset the board on THURSDAY 00:00 UTC.
+-- Shift so weeks start on Monday 00:00 UTC (+3 days). Change the day here, and say it in the UI.
+local WEEK_START_OFFSET = 3 * 24 * 60 * 60
 
 export type Entry = { userId: number, name: string, value: number }
 
@@ -44,8 +47,17 @@ local allTime = DataStoreService:GetOrderedDataStore("Wins_AllTime")
 
 local LeaderboardService = {}
 
+local function weekIndex(now: number): number
+	return math.floor((now + WEEK_START_OFFSET) / SECONDS_PER_WEEK)
+end
+
 local function weekKey(): string
-	return `LiveWins_{math.floor(os.time() / SECONDS_PER_WEEK)}`
+	return `LiveWins_{weekIndex(os.time())}`
+end
+
+--- Unix time of the next weekly reset (for a "Resets in 2d 4h" label).
+function LeaderboardService.NextResetAt(): number
+	return (weekIndex(os.time()) + 1) * SECONDS_PER_WEEK - WEEK_START_OFFSET
 end
 
 local function liveMap(): MemoryStoreSortedMap

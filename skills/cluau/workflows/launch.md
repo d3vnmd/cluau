@@ -11,6 +11,10 @@
 5. **Store page:** icon ≥ 512², 2+ thumbnails 1920×1080 (personalization), honest title/description, content
    questionnaire, localization on (polish-qa-launch.md §9).
 6. **Live-ops ready:** ConfigService defaults safe, events and restocks scheduled (LiveOpsService), analytics
-   funnels/economy events logged.
-7. **Ship:** publish to staging → smoke test → production (Open Cloud CI or manual) → watch errors/metrics for
-   the first hours; soft-shutdown plan for hotfixes.
+   instrumented through TelemetryService: onboarding funnel (5–10 completed steps), shop funnel, every currency
+   source/sink, progression per level (analytics-telemetry.md §3). Decide which chart proves the launch worked.
+6b. **Text & compliance sweep:** every player-editable text surface goes through PlayerTextService (filter +
+   60 s/player/surface); no `Motor6D`/`C0` code on R15 avatars (lint CL026, Avatar Joint Upgrade 2027-02-18);
+   `luau_lint.py` shows no CL024/CL025 datatype aliases.
+7. **Ship:** publish to staging → smoke test → production (Open Cloud CI or manual) → watch **Error Report**
+   ("New errors since <version>") and Observability sessions for the first hours; soft-shutdown plan for hotfixes.

@@ -1,6 +1,6 @@
 # Independent Review — Code Doesn't Grade Its Own Homework
 
-> Last verified: 2026-11-22
+> Last verified: 2026-12-14
 
 The author of a piece of code is the worst person to review it: they read what they *meant*, not what they wrote. Big studios require a second pair of eyes on anything touching money, data, trades or remotes. Cluau reproduces that with a **fresh reviewer that has none of the author's context**.
 

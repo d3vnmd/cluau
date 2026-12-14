@@ -35,7 +35,34 @@ YIELD = re.compile(r"\btask\.wait\s*\(|\w+Async\s*\(|:\s*InvokeServer\s*\(|:\s*W
 
 CLIENT_ONLY = re.compile(r"\bLocalPlayer\b|\bOnClientEvent\b|\bFireServer\s*\(|\bInvokeServer\s*\(|\bCurrentCamera\b|\bRenderStepped\b|\bUserInputService\b|\bPlayerGui\b")
 SERVER_ONLY = re.compile(r"\bOnServerEvent\b|\bOnServerInvoke\b|\bFireClient\s*\(|\bFireAllClients\s*\(|\bDataStoreService\b|\bServerStorage\b|\bServerScriptService\b|\bMessagingService\b|\bMemoryStoreService\b|\bProcessReceipt\b|\bBanAsync\b|\bHttpService\s*:\s*GetSecret")
-STORE = re.compile(r":\s*(GetDataStore|GetOrderedDataStore|GetSortedMap|GetQueue|GetHashMap)\s*\(\s*[\"']?([^\"')]*)")
+STORE = re.compile(r":\s*(GetDataStore|GetOrderedDataStore|GetSortedMap|GetQueue|GetHashMap)\s*\(")
+
+
+def store_argument(src: str, start: int) -> str:
+    """First argument of the call whose `(` ends at `start`: a quoted literal, or the expression text."""
+    depth, i, n = 0, start, len(src)
+    while i < n:
+        ch = src[i]
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            if depth == 0:
+                break
+            depth -= 1
+        elif ch == "," and depth == 0:
+            break
+        elif ch in "\"'":
+            end = src.find(ch, i + 1)
+            i = n if end == -1 else end
+        i += 1
+    arg = " ".join(src[start:i].split())
+    return arg or "?"
+
+
+def store_name(arg: str) -> dict:
+    """{'name', 'literal'}: literal names without quotes; expressions verbatim (resolved at runtime)."""
+    m = re.fullmatch(r"([\"'])([^\"']*)\1", arg)
+    return {"name": m.group(2), "literal": True} if m else {"name": arg, "literal": False}
 WRITE = re.compile(r":\s*(SetAsync|UpdateAsync|IncrementAsync|RemoveAsync)\s*\(")
 
 
@@ -131,7 +158,7 @@ def audit(root: str) -> dict:
                                   "problem": f"server-only API `{m.group(0).strip()}` in client code ({kind}) — clients can read this code and the call fails/leaks"})
 
         for m in STORE.finditer(strings_view):
-            stores.append({"file": rel, "line": strings_view.count("\n", 0, m.start()) + 1, "api": m.group(1), "name": m.group(2).strip() or "?"})
+            stores.append({"file": rel, "line": strings_view.count("\n", 0, m.start()) + 1, "api": m.group(1), **store_name(store_argument(strings_view, m.end()))})
         for m in WRITE.finditer(code):
             write_styles[rel][m.group(1)] += 1
         if re.search(r"\bProcessReceipt\s*=", code):
@@ -162,7 +189,7 @@ def to_markdown(report: dict) -> str:
     out += ["", "## 2. Placement problems", ""]
     out += [f"- `{p['file']}:{p['line']}` — {p['problem']}" for p in report["placement"]] or ["None found."]
     out += ["", "## 3. Persistence", ""]
-    out += [f"- `{s['file']}:{s['line']}` — `{s['api']}(\"{s['name']}\")`" for s in report["stores"]] or ["No DataStore/MemoryStore usage."]
+    out += [f"- `{s['file']}:{s['line']}` — `{s['api']}({'"' + s['name'] + '"' if s['literal'] else s['name']})`" for s in report["stores"]] or ["No DataStore/MemoryStore usage."]
     for path, counts in report["writes"].items():
         out.append(f"- writes in `{path}`: " + ", ".join(f"{k}×{v}" for k, v in sorted(counts.items())))
     out.append(f"- `ProcessReceipt` assigned in: {', '.join(f'`{p}`' for p in report['process_receipt']) or 'nowhere'}"

@@ -9,7 +9,8 @@
 		trove:Add(someInstance)              -- Destroy() on clean
 		trove:Add(function() print("bye") end)
 		trove:Add(tween)                      -- Cancel() on clean
-		trove:AttachToInstance(character)     -- auto-clean when character is destroyed
+		trove:AttachToCharacter(player, character) -- per-character state: cleans on respawn AND on leave
+		trove:AttachToInstance(model)         -- cleans when `model` is Destroy()ed (not when merely unparented)
 		trove:Clean()
 ]]
 
@@ -84,6 +85,18 @@ end
 function Trove.AttachToInstance(self: Trove, instance: Instance)
 	self:Connect(instance.Destroying, function()
 		self:Clean()
+	end)
+end
+
+--- Cleans when this character is removed (respawn or leave). Use this for characters instead of
+--- AttachToInstance: old characters are only Destroy()ed when Workspace.PlayerCharacterDestroyBehavior is
+--- enabled; otherwise they are unparented, `Destroying` never fires, and everything attached leaks.
+function Trove.AttachToCharacter(self: Trove, player: Player, character: Model)
+	self:AttachToInstance(character)
+	self:Connect(player.CharacterRemoving, function(removed: Model)
+		if removed == character then
+			self:Clean()
+		end
 	end)
 end
 

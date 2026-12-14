@@ -1,6 +1,6 @@
 # Retention Design — Why Players Come Back (Without Manipulating Kids)
 
-> Last verified: 2026-11-23. Benchmarks: GameAnalytics 2025 Roblox report; policy: Roblox Creator Hub (paid random items, age-based accounts). Psychology sections are established game-design principles — present numbers as starting points, not laws.
+> Last verified: 2026-12-14. Benchmarks: GameAnalytics 2025 Roblox report; policy: Roblox Creator Hub (paid random items, age-based accounts). Psychology sections are established game-design principles — present numbers as starting points, not laws.
 
 Roblox's recommendation system rewards **low first-play bounce, playtime, and D1/D7 return** (polish-qa-launch.md §1). Most Roblox players are young: every hook here comes with an ethics line. If a hook only works by exploiting anxiety, it's out.
 

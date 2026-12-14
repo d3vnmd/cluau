@@ -23,6 +23,7 @@ import os
 import re
 import sys
 from dataclasses import dataclass
+from typing import Callable
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import luau_lint  # noqa: E402
@@ -47,11 +48,11 @@ ASYNC_RENAMES = (
 class Rewrite:
     id: str
     pattern: re.Pattern
-    replacement: str  # re.sub template applied to the matched text
+    replacement: "str | Callable[[re.Match], str]"  # re.sub template, or a function of the match
     note: str
 
 
-def RW(rule_id: str, pattern: str, replacement: str, note: str) -> Rewrite:
+def RW(rule_id: str, pattern: str, replacement: "str | Callable[[re.Match], str]", note: str) -> Rewrite:
     return Rewrite(rule_id, re.compile(pattern), replacement, note)
 
 
@@ -79,6 +80,19 @@ REWRITES: list[Rewrite] = [
     RW("M21", r"\.(\s*)RotVelocity\b", r".\1AssemblyAngularVelocity", "RotVelocity → AssemblyAngularVelocity"),
     RW("M22", r"Players\s*\.\s*localPlayer\b", "Players.LocalPlayer", "Players.localPlayer → LocalPlayer"),
     RW("M23", r":(\s*)GetModelSize(\s*\(\s*\))", r":\1GetExtentsSize\2", "GetModelSize → GetExtentsSize"),
+    # Datatype aliases deprecated Dec 2026 ("functionally equivalent" → pure renames). Receivers use the same
+    # heuristics as lint CL025, so user tables (`item.unit`, `point.x`) are never touched. `:lerp` stays
+    # MANUAL: a user class may define its own lowercase `lerp`.
+    RW("M24", r"\.(\s*)magnitude\b(?!\s*\()", r".\1Magnitude", ".magnitude → .Magnitude"),
+    RW("M25", r"((?:\)|" + luau_lint.VECTORISH_NAME + r")\s*\.\s*)unit\b", r"\1Unit", ".unit → .Unit"),
+    RW("M26", r"((?:" + luau_lint.CFRAMEISH_NAME + r"|GetPivot\s*\(\s*\))\s*\.\s*)p\b(?!\s*\()", r"\1Position", "CFrame.p → .Position"),
+    RW("M27", r"(\.\s*(?:" + luau_lint.VECTOR_PROPS + r")\s*\.\s*)([xyz])\b", lambda m: m.group(1) + m.group(2).upper(), ".Position.x → .Position.X"),
+    RW("M28", r"(\.\s*(?:" + luau_lint.COLOR_PROPS + r")\s*\.\s*)([rgb])\b", lambda m: m.group(1) + m.group(2).upper(), ".Color.r → .Color.R"),
+    RW("M29", r"(" + luau_lint.DATATYPE_CTOR + r"\s*\.\s*)([xyz])\b", lambda m: m.group(1) + m.group(2).upper(), "Vector3.new(…).x → .X"),
+    RW("M30", r"\.(\s*)(look|right|up)Vector\b", lambda m: "." + m.group(1) + m.group(2).capitalize() + "Vector", ".lookVector → .LookVector"),
+    RW("M31", r":(\s*)(inverse|toObjectSpace|toWorldSpace|pointToObjectSpace|pointToWorldSpace|vectorToObjectSpace|"
+        r"vectorToWorldSpace|toEulerAnglesXYZ|toEulerAnglesYXZ|toEulerAngles|toOrientation|toAxisAngle)(\s*\()",
+        lambda m: ":" + m.group(1) + m.group(2)[0].upper() + m.group(2)[1:] + m.group(3), "CFrame:toObjectSpace → :ToObjectSpace"),
 ]
 
 
@@ -102,7 +116,7 @@ def migrate_source(src: str) -> tuple[str, list[Change]]:
             original = current[m.start():m.end()]
             if original != m.group(0):
                 continue  # match overlaps a string/comment region — leave it alone
-            replacement = m.expand(rw.replacement)
+            replacement = rw.replacement(m) if callable(rw.replacement) else m.expand(rw.replacement)
             if replacement != original:
                 edits.append((m.start(), m.end(), replacement))
         for start, end, replacement in reversed(edits):

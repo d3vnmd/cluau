@@ -350,6 +350,7 @@ local function onSetReady(player: Player, version: unknown)
 	end
 end
 
+-- No limiter on purpose: idempotent (a no-op without a session), one close per trade, and a cancel must never be refused.
 local function onCancel(player: Player)
 	local session = sessionsByUser[player.UserId]
 	if session and not executing[session.id] then

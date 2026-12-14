@@ -35,6 +35,8 @@ local EVENTS = table.freeze({
 	"RequestSprint", -- client → server: wants: boolean
 	-- LeaderboardService
 	"LeaderboardUpdated", -- server → client: { { userId, name, value } }
+	-- PlayerTextService
+	"SubmitText", -- client → server: surface: string, text: string
 })
 
 local UNRELIABLE_EVENTS = table.freeze({

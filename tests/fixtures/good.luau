@@ -47,3 +47,18 @@ label.Rotation = 5
 label.BorderSizePixel = 0
 RunService.Heartbeat:Connect(function(dt: number) end)
 local now = os.clock()
+
+-- Everyday field names that collide with deprecated datatype aliases (Dec 2026) — never flag these.
+local item = { name = "Lantern", unit = "kg", number = 3, p = 1 }
+print(item.name, item.unit, item.number, item.p)
+local point = { x = 1, y = 2 }
+print(point.x + point.y)
+-- Valid library calls whose names look like deprecated aliases.
+local length = vector.magnitude(vector.create(1, 2, 3))
+local halfway = math.lerp(0, 10, 0.5)
+-- `const` bindings shipped in Roblox Luau (2026).
+const MAX_PETS = 3
+print(length, halfway, MAX_PETS)
+-- Non-character joints keep C0/C1 (welds, vehicles, custom rigs).
+local seatWeld = Instance.new("Weld")
+seatWeld.C0 = CFrame.new(0, 1, 0)

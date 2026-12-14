@@ -24,6 +24,10 @@ local MAX_STATUS_MULTIPLIER = 2
 
 local sprintLimiter = RateLimiter.new(6, 3)
 local sprinting: { [Player]: boolean } = {}
+-- One live connection per player, replaced on respawn. Don't rely on old characters being Destroy()ed:
+-- that only happens when Workspace.PlayerCharacterDestroyBehavior is enabled; otherwise they are merely
+-- unparented and every connection on them (and the whole model) leaks.
+local characterConnections: { [Player]: RBXScriptConnection } = {}
 
 local MovementService = {}
 
@@ -60,8 +64,11 @@ end
 
 local function onCharacter(player: Player, character: Model)
 	sprinting[player] = false
-	-- This connection belongs to the character instance and is disconnected when it is destroyed.
-	character:GetAttributeChangedSignal("SpeedMultiplier"):Connect(function()
+	local previous = characterConnections[player]
+	if previous then
+		previous:Disconnect()
+	end
+	characterConnections[player] = character:GetAttributeChangedSignal("SpeedMultiplier"):Connect(function()
 		apply(player)
 	end)
 	character:WaitForChild("Humanoid", 10)
@@ -87,6 +94,11 @@ function MovementService.Start()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		sprinting[player] = nil
+		local connection = characterConnections[player]
+		if connection then
+			connection:Disconnect()
+			characterConnections[player] = nil
+		end
 	end)
 end
 

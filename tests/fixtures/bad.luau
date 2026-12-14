@@ -57,6 +57,19 @@ options.ShouldReserveServer = true -- expect CL201
 if local x = 1 then end -- expect CL077
 game:GetService("MarketplaceService").PromptProductPurchaseFinished:Connect(print) -- expect CL078
 
+local gap = (a - b).magnitude -- expect CL025
+local heading = (a - b).unit -- expect CL025
+local spot = part.CFrame.p -- expect CL025
+local height = part.Position.y -- expect CL025
+local red = frame.BackgroundColor3.r -- expect CL025
+local mid = a:lerp(b, 0.5) -- expect CL024
+local top = Vector3.max(a, b) -- expect CL024
+export function helper() end -- expect CL077
+while local line = nextLine() do end -- expect CL077
+
+local hip = character:FindFirstChildOfClass("Motor6D") -- expect CL026
+torso.Neck.C0 = CFrame.new() -- expect CL026
+
 -- These must NOT be flagged (strings/comments): "wait(1)", 'spawn()', [[ tick() ]]
 local ok = "task.wait() is fine"
 task.wait(1)

@@ -42,6 +42,7 @@ export type PlayerData = {
 	AppliedTrades: { [string]: number }, -- tradeId -> os.time(); lets TradeService reconcile half-saved trades
 	StockPurchases: { Slot: number, Counts: { [string]: number } }, -- LiveOps per-player stock for the current slot
 	Stats: { JoinCount: number, PlaytimeSeconds: number },
+	Texts: { [string]: string }, -- PlayerTextService: sanitized RAW text per surface; refiltered on every join
 }
 
 export type Profile = {
@@ -84,6 +85,7 @@ local TEMPLATE: PlayerData = {
 	AppliedTrades = {},
 	StockPurchases = { Slot = -1, Counts = {} },
 	Stats = { JoinCount = 0, PlaytimeSeconds = 0 },
+	Texts = {},
 }
 
 -- MIGRATIONS[n] upgrades data from version n to n + 1. Never edit a shipped migration; add a new one.

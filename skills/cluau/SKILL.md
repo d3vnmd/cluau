@@ -144,7 +144,7 @@ Full list with notes: `references/deprecated-apis.md`.
 | `workspace:FindPartOnRay*`, `Ray.new` for casting | `workspace:Raycast(origin, direction, RaycastParams)` |
 | `FindPartsInRegion3*`, `Region3` queries | `workspace:GetPartBoundsInBox/InRadius`, `GetPartsInPart` + `OverlapParams` |
 | `Model:SetPrimaryPartCFrame()`, `GetPrimaryPartCFrame()`, `GetModelCFrame()` | `Model:PivotTo()`, `Model:GetPivot()`, `Model:GetBoundingBox()` |
-| `Model:MakeJoints()`, `BreakJoints()`, `JointsService`, `Weld` for static attach | `WeldConstraint` (or `Weld`/`Motor6D` only when C0/C1 animation needed) |
+| `Model:MakeJoints()`, `BreakJoints()`, `JointsService`, `Weld` for static attach | `WeldConstraint` (or `Weld`/`Motor6D` for your own rigs/tools when C0/C1 animation is needed — never for R15 character joints) |
 | **Any** `PhysicsService` collision-group method (service deprecated 2026) | `workspace:RegisterCollisionGroup`, `workspace:CollisionGroupSetCollidable` (WorldRoot), `part.CollisionGroup = "Name"` |
 | `Player:GetMouse()` / `Mouse` for input | Input Action System (`InputContext`/`InputAction`/`InputBinding`) for gameplay; `UserInputService` + `camera:ViewportPointToRay` for pointer rays. `ContextActionService` still works but is being sunset |
 | `Chat:Chat()`, `Chat:FilterStringAsync`, Legacy chat modules | `TextChatService`, `TextService:FilterStringAsync()` → `GetNonChatStringForBroadcastAsync` |
@@ -161,8 +161,11 @@ Full list with notes: `references/deprecated-apis.md`.
 | `RenderStepped` for non-camera logic | `RunService.Heartbeat` / `PreSimulation` / `PostSimulation`; `PreRender`/`BindToRenderStep` only for camera/visual |
 | `Font` enum `Enum.Font.SourceSans` default look | `FontFace = Font.new("rbxasset://fonts/families/…json", weight, style)` |
 | `table.getn`, `table.foreach(i)`, `setfenv`/`getfenv`, `ypcall` | `#t`, generalized `for`, nothing (don't), `pcall` |
+| Lowercase datatype aliases (deprecated Dec 2026): `.magnitude`, `.unit`, `cf.p`, `v.x/.y/.z`, `c.r/.g/.b`, `:lerp`, `:inverse`, `:toObjectSpace`, `.lookVector`, `Vector3.min/max` | `.Magnitude`, `.Unit`, `.Position`, `.X/.Y/.Z`, `.R/.G/.B`, `:Lerp` (numbers: `math.lerp`), `:Inverse`, `:ToObjectSpace`, `.LookVector`, `a:Min(b)` (lint CL024/CL025; `migrate_legacy.py` fixes them) |
+| R15 code that finds `Motor6D`s, writes `Neck.C0`/`C1`, or swaps Motor6Ds for ragdolls | From **2027-02-18 every R15 avatar has `AnimationConstraint` joints** (no opt-out): find joints by name, pose with `joint.Transform = offset * joint.Transform` in a client `PreSimulation` handler (skip when `Animator.EvaluationThrottled`), `IKControl` for look-at, `StarterPlayer.CharacterBreakJointsOnDeath = false` for ragdolls (lint CL026) |
+| Player text shown to others (signs, pet names) filtered but unlimited | Server-enforced **1 submission / player / 60 s per surface** + filter + refilter saved text on join (`templates/server/PlayerTextService.luau`) — or Roblox limits the game's text |
 
-The complete official list (~560 deprecated members, regenerated from the docs) is `references/deprecated-index.md`; the "use this now" feed is `references/platform-features.md`. **Not deprecated — don't rewrite:** `RunService.Heartbeat/RenderStepped/Stepped`, `CollectionService` tags, `SetNetworkOwner` (outside Server Authority), `Sound` (Audio API preferred for new 3D audio), `math.pow`, `unpack`, `table.maxn`. If unsure, **say so and prefer the well-established alternative**; never invent methods, properties, or enums.
+The complete official list (~616 deprecated members, regenerated from the docs) is `references/deprecated-index.md`; the "use this now" feed is `references/platform-features.md`. **Not deprecated — don't rewrite:** `RunService.Heartbeat/RenderStepped/Stepped`, `CollectionService` tags, `SetNetworkOwner` (outside Server Authority), `Sound` (Audio API preferred for new 3D audio), `math.pow`, `unpack`, `table.maxn`. If unsure, **say so and prefer the well-established alternative**; never invent methods, properties, or enums.
 
 ---
 
@@ -359,7 +362,8 @@ Full detail: `references/performance.md`.
 | Competitive movement, prediction, `AuthorityMode` | `references/server-authority.md` |
 | Models, Blender, textures, rigs, animation, lighting, free models, AI assets | `references/assets-pipeline.md` |
 | Game feel, audio, accessibility, QA, launch, live-ops | `references/polish-qa-launch.md` |
-| Code review, bug hunting, "what can go wrong" | `references/sharp-edges.md` (68 ID'd bugs), `references/review-workflow.md` (independent reviewer) |
+| Analytics, funnels, economy telemetry, Error Report, Observability | `references/analytics-telemetry.md` |
+| Code review, bug hunting, "what can go wrong" | `references/sharp-edges.md` (73 ID'd bugs), `references/review-workflow.md` (independent reviewer) |
 | Rojo, CI, evidence levels | `references/toolchain-workflow.md` |
 | Studio MCP: inspect, edit, playtest, screenshot; Open Cloud via MCP | `references/studio-mcp.md` |
 | Publishing from CI, API keys, 429s, support tooling, bans | `references/open-cloud.md` |
@@ -370,7 +374,7 @@ Full detail: `references/performance.md`.
 | D1/D7, first session, hooks (ethical) | `references/retention-design.md` |
 | Is API X deprecated? What replaced it? | `references/deprecated-index.md` (generated, complete), `references/platform-features.md` (official "use now" feed) |
 
-Templates (copy, then adapt names). All are `--!strict` and lint-clean; the pure modules (`Guard`, `RateLimiter`, `BufferCodec`, `Trove`, `TradeLogic`, `Restock`, `Spring`) have Lune unit tests in the repository (`tests/luau/`). Engine-facing modules are linted and API-verified but still need a Studio playtest:
+Templates (copy, then adapt names). All are `--!strict` and lint-clean; the pure modules (`Guard`, `RateLimiter`, `BufferCodec`, `Trove`, `TradeLogic`, `Restock`, `Spring`, `TextRules`, `TelemetryLogic`) have Lune unit tests in the repository (`tests/luau/`). Engine-facing modules are linted and API-verified but still need a Studio playtest:
 
 | File | Purpose | Type / Location |
 |---|---|---|
@@ -394,6 +398,8 @@ Templates (copy, then adapt names). All are `--!strict` and lint-clean; the pure
 | `templates/shared/Restock.luau` + `templates/server/LiveOpsService.luau` | Deterministic global shop rotations (every server agrees, unit-tested), ConfigService live values, server-wide events via MessagingService + MemoryStore | ModuleScripts in `ReplicatedStorage/Shared`, `ServerScriptService/Services` |
 | `templates/server/NpcService.luau` | Patrol/chase/return/attack AI for all NPCs in one 5 Hz loop, pathfinding with blocked-path recovery | ModuleScript in `ServerScriptService/Services` |
 | `templates/client/AudioController.luau` | Audio API mixer: Music/SFX buses → compressor → output, pooled UI sounds, 3D one-shots, saved volumes | ModuleScript in `StarterPlayerScripts/Controllers` |
+| `templates/server/PlayerTextService.luau` + `templates/shared/TextRules.luau` | Every player-written text others see (signs, pet names): sanitize (invisible/bidi chars, UTF-8, length in characters), server 60 s cooldown per surface, filter, persist raw + refilter on join, stale-result guard | ModuleScripts in `ServerScriptService/Services`, `ReplicatedStorage/Shared` |
+| `templates/server/TelemetryService.luau` + `templates/shared/TelemetryLogic.luau` | AnalyticsService wrapper: onboarding/recurring funnels, economy sources/sinks, progression, custom events — static-name checks, cardinality budgets, per-server rate share, Studio printing | ModuleScripts in `ServerScriptService/Services`, `ReplicatedStorage/Shared` |
 | `templates/docs/*.md` | Game design doc, system design (ownership map, remotes, failure modes), plan | Documents, not code |
 | `templates/ui/Theme.luau` | Design tokens from the chosen preset (`local PRESET = "lantern"`) | ModuleScript in `ReplicatedStorage/Shared/UI` |
 | `templates/ui/ThemePresets.luau` | 7 presets, generated from `assets/themes/*.json` (never hand-edit) | ModuleScript in `ReplicatedStorage/Shared/UI` |

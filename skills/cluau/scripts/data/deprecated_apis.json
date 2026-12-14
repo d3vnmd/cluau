@@ -1,7 +1,7 @@
 {
  "source": "https://github.com/Roblox/creator-docs",
- "source_revision": "a23352b27af917e55e165e4d42583580700d1fbf 2026-11-21",
- "generated": "2026-11-22",
+ "source_revision": "f1ece7cb80df667ec3578df1f85fd4581a167278 2026-12-12",
+ "generated": "2026-12-14",
  "classes": [
   {
    "name": "BevelMesh",
@@ -629,6 +629,14 @@
    "lint": true
   },
   {
+   "full": "BadgeService:CheckUserBadgesAsync",
+   "name": "CheckUserBadgesAsync",
+   "kind": "method",
+   "owner": "BadgeService",
+   "message": "Use `Class.BadgeService:GetUserBadgesAsync()|GetUserBadgesAsync()` instead, which also returns the date each badge was awarded.",
+   "lint": true
+  },
+  {
    "full": "BadgeService:IsDisabled",
    "name": "IsDisabled",
    "kind": "method",
@@ -1237,11 +1245,187 @@
    "lint": false
   },
   {
+   "full": "BrickColor.name",
+   "name": "name",
+   "kind": "property",
+   "owner": "BrickColor",
+   "message": "This property is functionally equivalent to `BrickColor.Name`.",
+   "lint": false
+  },
+  {
+   "full": "BrickColor.number",
+   "name": "number",
+   "kind": "property",
+   "owner": "BrickColor",
+   "message": "This property is functionally equivalent to `BrickColor.Number`.",
+   "lint": false
+  },
+  {
    "full": "BrickColorValue.changed",
    "name": "changed",
    "kind": "event",
    "owner": "BrickColorValue",
    "message": "This event is a deprecated variant of `BrickColorValue.Changed` which should be used instead.",
+   "lint": false
+  },
+  {
+   "full": "CFrame:inverse",
+   "name": "inverse",
+   "kind": "method",
+   "owner": "CFrame",
+   "message": "This method is functionally equivalent to `Datatype.CFrame:Inverse()`.",
+   "lint": true
+  },
+  {
+   "full": "CFrame:lerp",
+   "name": "lerp",
+   "kind": "method",
+   "owner": "CFrame",
+   "message": "This method is functionally equivalent to `Datatype.CFrame:Lerp()`.",
+   "lint": false
+  },
+  {
+   "full": "CFrame.lookVector",
+   "name": "lookVector",
+   "kind": "property",
+   "owner": "CFrame",
+   "message": "This property is functionally equivalent to `CFrame.LookVector`.",
+   "lint": true
+  },
+  {
+   "full": "CFrame.p",
+   "name": "p",
+   "kind": "property",
+   "owner": "CFrame",
+   "message": "This property is functionally equivalent to `CFrame.Position`.",
+   "lint": false
+  },
+  {
+   "full": "CFrame:pointToObjectSpace",
+   "name": "pointToObjectSpace",
+   "kind": "method",
+   "owner": "CFrame",
+   "message": "This method is functionally equivalent to `Datatype.CFrame:PointToObjectSpace()`.",
+   "lint": true
+  },
+  {
+   "full": "CFrame:pointToWorldSpace",
+   "name": "pointToWorldSpace",
+   "kind": "method",
+   "owner": "CFrame",
+   "message": "This method is functionally equivalent to `Datatype.CFrame:PointToWorldSpace()`.",
+   "lint": true
+  },
+  {
+   "full": "CFrame.rightVector",
+   "name": "rightVector",
+   "kind": "property",
+   "owner": "CFrame",
+   "message": "This property is functionally equivalent to `CFrame.RightVector`.",
+   "lint": true
+  },
+  {
+   "full": "CFrame:toAxisAngle",
+   "name": "toAxisAngle",
+   "kind": "method",
+   "owner": "CFrame",
+   "message": "This method is functionally equivalent to `Datatype.CFrame:ToAxisAngle()`.",
+   "lint": true
+  },
+  {
+   "full": "CFrame:toEulerAngles",
+   "name": "toEulerAngles",
+   "kind": "method",
+   "owner": "CFrame",
+   "message": "This method is functionally equivalent to `Datatype.CFrame:ToEulerAngles()`.",
+   "lint": true
+  },
+  {
+   "full": "CFrame:toEulerAnglesXYZ",
+   "name": "toEulerAnglesXYZ",
+   "kind": "method",
+   "owner": "CFrame",
+   "message": "This method is functionally equivalent to `Datatype.CFrame:ToEulerAnglesXYZ()`.",
+   "lint": true
+  },
+  {
+   "full": "CFrame:toEulerAnglesYXZ",
+   "name": "toEulerAnglesYXZ",
+   "kind": "method",
+   "owner": "CFrame",
+   "message": "This method is functionally equivalent to `Datatype.CFrame:ToEulerAnglesYXZ()`.",
+   "lint": true
+  },
+  {
+   "full": "CFrame:toObjectSpace",
+   "name": "toObjectSpace",
+   "kind": "method",
+   "owner": "CFrame",
+   "message": "This method is functionally equivalent to `Datatype.CFrame:ToObjectSpace()`.",
+   "lint": true
+  },
+  {
+   "full": "CFrame:toOrientation",
+   "name": "toOrientation",
+   "kind": "method",
+   "owner": "CFrame",
+   "message": "This method is functionally equivalent to `Datatype.CFrame:ToOrientation()`.",
+   "lint": true
+  },
+  {
+   "full": "CFrame:toWorldSpace",
+   "name": "toWorldSpace",
+   "kind": "method",
+   "owner": "CFrame",
+   "message": "This method is functionally equivalent to `Datatype.CFrame:ToWorldSpace()`.",
+   "lint": true
+  },
+  {
+   "full": "CFrame.upVector",
+   "name": "upVector",
+   "kind": "property",
+   "owner": "CFrame",
+   "message": "This property is functionally equivalent to `CFrame.UpVector`.",
+   "lint": true
+  },
+  {
+   "full": "CFrame:vectorToObjectSpace",
+   "name": "vectorToObjectSpace",
+   "kind": "method",
+   "owner": "CFrame",
+   "message": "This method is functionally equivalent to `Datatype.CFrame:VectorToObjectSpace()`.",
+   "lint": true
+  },
+  {
+   "full": "CFrame:vectorToWorldSpace",
+   "name": "vectorToWorldSpace",
+   "kind": "method",
+   "owner": "CFrame",
+   "message": "This method is functionally equivalent to `Datatype.CFrame:VectorToWorldSpace()`.",
+   "lint": true
+  },
+  {
+   "full": "CFrame.x",
+   "name": "x",
+   "kind": "property",
+   "owner": "CFrame",
+   "message": "This property is functionally equivalent to `CFrame.X`.",
+   "lint": false
+  },
+  {
+   "full": "CFrame.y",
+   "name": "y",
+   "kind": "property",
+   "owner": "CFrame",
+   "message": "This property is functionally equivalent to `CFrame.Y`.",
+   "lint": false
+  },
+  {
+   "full": "CFrame.z",
+   "name": "z",
+   "kind": "property",
+   "owner": "CFrame",
+   "message": "This property is functionally equivalent to `CFrame.Z`.",
    "lint": false
   },
   {
@@ -1395,6 +1579,38 @@
    "owner": "CollectionService",
    "message": "This item has been superseded by a `CollectionService` tagging method.",
    "lint": true
+  },
+  {
+   "full": "Color3.b",
+   "name": "b",
+   "kind": "property",
+   "owner": "Color3",
+   "message": "This property is functionally equivalent to `Color3.B`.",
+   "lint": false
+  },
+  {
+   "full": "Color3.g",
+   "name": "g",
+   "kind": "property",
+   "owner": "Color3",
+   "message": "This property is functionally equivalent to `Color3.G`.",
+   "lint": false
+  },
+  {
+   "full": "Color3:lerp",
+   "name": "lerp",
+   "kind": "method",
+   "owner": "Color3",
+   "message": "This method is functionally equivalent to `Datatype.Color3:Lerp()`.",
+   "lint": false
+  },
+  {
+   "full": "Color3.r",
+   "name": "r",
+   "kind": "property",
+   "owner": "Color3",
+   "message": "This property is functionally equivalent to `Color3.R`.",
+   "lint": false
   },
   {
    "full": "Color3.toHSV",
@@ -3717,6 +3933,14 @@
    "lint": false
   },
   {
+   "full": "Ray.unit",
+   "name": "unit",
+   "kind": "property",
+   "owner": "Ray",
+   "message": "This property is functionally equivalent to `Ray.Unit`.",
+   "lint": false
+  },
+  {
    "full": "RayValue.changed",
    "name": "changed",
    "kind": "event",
@@ -3949,6 +4173,22 @@
    "lint": true
   },
   {
+   "full": "Secret:addPrefix",
+   "name": "addPrefix",
+   "kind": "method",
+   "owner": "Secret",
+   "message": "This method is functionally equivalent to `Datatype.Secret:AddPrefix()`.",
+   "lint": true
+  },
+  {
+   "full": "Secret:addSuffix",
+   "name": "addSuffix",
+   "kind": "method",
+   "owner": "Secret",
+   "message": "This method is functionally equivalent to `Datatype.Secret:AddSuffix()`.",
+   "lint": true
+  },
+  {
    "full": "SensorBase:Sense",
    "name": "Sense",
    "kind": "method",
@@ -4077,11 +4317,51 @@
    "lint": false
   },
   {
+   "full": "SocialService.CallInviteStateChanged",
+   "name": "CallInviteStateChanged",
+   "kind": "event",
+   "owner": "SocialService",
+   "message": "",
+   "lint": true
+  },
+  {
+   "full": "SocialService:CanSendCallInviteAsync",
+   "name": "CanSendCallInviteAsync",
+   "kind": "method",
+   "owner": "SocialService",
+   "message": "",
+   "lint": true
+  },
+  {
+   "full": "SocialService.OnCallInviteInvoked",
+   "name": "OnCallInviteInvoked",
+   "kind": "callback",
+   "owner": "SocialService",
+   "message": "",
+   "lint": true
+  },
+  {
+   "full": "SocialService.PhoneBookPromptClosed",
+   "name": "PhoneBookPromptClosed",
+   "kind": "event",
+   "owner": "SocialService",
+   "message": "",
+   "lint": true
+  },
+  {
    "full": "SocialService:PromptLinkSharing",
    "name": "PromptLinkSharing",
    "kind": "method",
    "owner": "SocialService",
    "message": "Use `Class.SocialService:PromptLinkSharingAsync()|PromptLinkSharingAsync()` instead.",
+   "lint": true
+  },
+  {
+   "full": "SocialService:PromptPhoneBook",
+   "name": "PromptPhoneBook",
+   "kind": "method",
+   "owner": "SocialService",
+   "message": "",
    "lint": true
   },
   {
@@ -4485,6 +4765,14 @@
    "lint": true
   },
   {
+   "full": "UDim2:lerp",
+   "name": "lerp",
+   "kind": "method",
+   "owner": "UDim2",
+   "message": "This method is functionally equivalent to `Datatype.UDim2:Lerp()`.",
+   "lint": false
+  },
+  {
    "full": "UIGridStyleLayout:ApplyLayout",
    "name": "ApplyLayout",
    "kind": "method",
@@ -4549,11 +4837,179 @@
    "lint": false
   },
   {
+   "full": "Vector2:lerp",
+   "name": "lerp",
+   "kind": "method",
+   "owner": "Vector2",
+   "message": "This method is functionally equivalent to `Datatype.Vector2:Lerp()`.",
+   "lint": false
+  },
+  {
+   "full": "Vector2.magnitude",
+   "name": "magnitude",
+   "kind": "property",
+   "owner": "Vector2",
+   "message": "This property is functionally equivalent to `Vector2.Magnitude`.",
+   "lint": false
+  },
+  {
+   "full": "Vector2.max",
+   "name": "max",
+   "kind": "function",
+   "owner": "Vector2",
+   "message": "This function is functionally equivalent to `Datatype.Vector2:Max()`.",
+   "lint": false
+  },
+  {
+   "full": "Vector2.min",
+   "name": "min",
+   "kind": "function",
+   "owner": "Vector2",
+   "message": "This function is functionally equivalent to `Datatype.Vector2:Min()`.",
+   "lint": false
+  },
+  {
+   "full": "Vector2.unit",
+   "name": "unit",
+   "kind": "property",
+   "owner": "Vector2",
+   "message": "This property is functionally equivalent to `Vector2.Unit`.",
+   "lint": false
+  },
+  {
+   "full": "Vector2.x",
+   "name": "x",
+   "kind": "property",
+   "owner": "Vector2",
+   "message": "This property is functionally equivalent to `Vector2.X`.",
+   "lint": false
+  },
+  {
+   "full": "Vector2.y",
+   "name": "y",
+   "kind": "property",
+   "owner": "Vector2",
+   "message": "This property is functionally equivalent to `Vector2.Y`.",
+   "lint": false
+  },
+  {
+   "full": "Vector2int16.x",
+   "name": "x",
+   "kind": "property",
+   "owner": "Vector2int16",
+   "message": "This property is functionally equivalent to `Vector2int16.X`.",
+   "lint": false
+  },
+  {
+   "full": "Vector2int16.y",
+   "name": "y",
+   "kind": "property",
+   "owner": "Vector2int16",
+   "message": "This property is functionally equivalent to `Vector2int16.Y`.",
+   "lint": false
+  },
+  {
+   "full": "Vector3:isClose",
+   "name": "isClose",
+   "kind": "method",
+   "owner": "Vector3",
+   "message": "This method is functionally equivalent to `Datatype.Vector3:FuzzyEq()`.",
+   "lint": true
+  },
+  {
+   "full": "Vector3:lerp",
+   "name": "lerp",
+   "kind": "method",
+   "owner": "Vector3",
+   "message": "This method is functionally equivalent to `Datatype.Vector3:Lerp()`.",
+   "lint": false
+  },
+  {
+   "full": "Vector3.magnitude",
+   "name": "magnitude",
+   "kind": "property",
+   "owner": "Vector3",
+   "message": "This property is functionally equivalent to `Vector3.Magnitude`.",
+   "lint": false
+  },
+  {
+   "full": "Vector3.max",
+   "name": "max",
+   "kind": "function",
+   "owner": "Vector3",
+   "message": "This function is functionally equivalent to `Datatype.Vector3:Max()`.",
+   "lint": false
+  },
+  {
+   "full": "Vector3.min",
+   "name": "min",
+   "kind": "function",
+   "owner": "Vector3",
+   "message": "This function is functionally equivalent to `Datatype.Vector3:Min()`.",
+   "lint": false
+  },
+  {
+   "full": "Vector3.unit",
+   "name": "unit",
+   "kind": "property",
+   "owner": "Vector3",
+   "message": "This property is functionally equivalent to `Vector3.Unit`.",
+   "lint": false
+  },
+  {
+   "full": "Vector3.x",
+   "name": "x",
+   "kind": "property",
+   "owner": "Vector3",
+   "message": "This property is functionally equivalent to `Vector3.X`.",
+   "lint": false
+  },
+  {
+   "full": "Vector3.y",
+   "name": "y",
+   "kind": "property",
+   "owner": "Vector3",
+   "message": "This property is functionally equivalent to `Vector3.Y`.",
+   "lint": false
+  },
+  {
+   "full": "Vector3.z",
+   "name": "z",
+   "kind": "property",
+   "owner": "Vector3",
+   "message": "This property is functionally equivalent to `Vector3.Z`.",
+   "lint": false
+  },
+  {
    "full": "Vector3Value.changed",
    "name": "changed",
    "kind": "event",
    "owner": "Vector3Value",
    "message": "This deprecated event is a variant of `Vector3Value.Changed` which should be used instead.",
+   "lint": false
+  },
+  {
+   "full": "Vector3int16.x",
+   "name": "x",
+   "kind": "property",
+   "owner": "Vector3int16",
+   "message": "This property is functionally equivalent to `Vector3int16.X`.",
+   "lint": false
+  },
+  {
+   "full": "Vector3int16.y",
+   "name": "y",
+   "kind": "property",
+   "owner": "Vector3int16",
+   "message": "This property is functionally equivalent to `Vector3int16.Y`.",
+   "lint": false
+  },
+  {
+   "full": "Vector3int16.z",
+   "name": "z",
+   "kind": "property",
+   "owner": "Vector3int16",
+   "message": "This property is functionally equivalent to `Vector3int16.Z`.",
    "lint": false
   },
   {
@@ -4713,7 +5169,7 @@
    "name": "foreach",
    "kind": "function",
    "owner": "table",
-   "message": "",
+   "message": "This function is deprecated and should not be used in new work.",
    "lint": true
   },
   {
@@ -4721,7 +5177,7 @@
    "name": "foreachi",
    "kind": "function",
    "owner": "table",
-   "message": "",
+   "message": "This function is deprecated and should not be used in new work.",
    "lint": true
   },
   {
@@ -4729,7 +5185,7 @@
    "name": "getn",
    "kind": "function",
    "owner": "table",
-   "message": "",
+   "message": "This function is deprecated and should not be used in new work.",
    "lint": true
   }
  ],

@@ -1,6 +1,6 @@
 # UI Screen Recipes — Layouts Designers Reuse
 
-> Last verified: 2026-11-23. Sizes are reference pixels at 1080p (scale with `Components.autoScale`). Components:
+> Last verified: 2026-12-14. Sizes are reference pixels at 1080p (scale with `Components.autoScale`). Components:
 > `templates/ui/Components.luau`. Tokens: `Theme.luau` (pick a preset first — ui-design-system.md §1b).
 
 Each recipe: purpose → layout → hierarchy → states → mobile/gamepad notes → common mistakes.

@@ -1,6 +1,6 @@
 # Studio MCP — Let Claude Inspect, Edit and Playtest Roblox Studio
 
-> Last verified: 2026-11-23 against Roblox/creator-docs `studio/mcp.md` and `studio/mcp-open-cloud.md`.
+> Last verified: 2026-12-14 against Roblox/creator-docs `studio/mcp.md` and `studio/mcp-open-cloud.md`.
 
 Roblox Studio ships a built-in MCP server. With it connected, Cluau stops *guessing* and starts *verifying*: read the real place, make the edit, playtest, read Output, and look at the screen.
 

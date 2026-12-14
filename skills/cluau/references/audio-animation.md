@@ -1,6 +1,6 @@
 # Audio & Animation — Feel, Mixing, Characters
 
-> Last verified: 2026-11-23 against Roblox/creator-docs (Audio API objects, Animator, AnimationTrack, IKControl). Templates: `templates/client/AudioController.luau`.
+> Last verified: 2026-12-14 against Roblox/creator-docs (Audio API objects, Animator, AnimationTrack, IKControl). Templates: `templates/client/AudioController.luau`.
 
 ## Contents
 1. Audio API in one page

@@ -6,6 +6,56 @@ All notable changes to **cluau** are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-14
+
+Freshness + studio-practice release: resynced with Roblox's 2026-12-12 docs, caught the deprecations and
+platform changes that landed since 1.4, and fixed real bugs found by auditing the templates again.
+
+### Added
+- **Datatype alias deprecations (docs 2026-12):** lint CL024 (`:lerp`, `Vector3.min/max`) and CL025
+  (`.magnitude`, `.unit`, `cf.p`, `.Position.x`, `.Color.r`, `Vector3.new(…).y`), context-aware so user tables
+  (`item.unit`, `point.x`) and library calls (`vector.magnitude`, `math.lerp`) are never flagged.
+  `migrate_legacy.py` M24–M31 rewrite them automatically (`:lerp` stays manual).
+- **Avatar Joint Upgrade (all R15 games from 2027-02-18):** lint CL026 for `Motor6D` lookups and
+  `Neck.C0`-style writes on character joints; migration guidance (Transform in PreSimulation, IKControl,
+  `CharacterBreakJointsOnDeath`) in SKILL.md §3, deprecated-apis.md, sharp-edges CX-69.
+- **`PlayerTextService` + `TextRules`** (Lune-tested): every player-written text others see — sanitize
+  (UTF-8, invisible/bidi characters, length in characters), server-enforced 1 submission / player / 60 s per
+  surface (Roblox otherwise limits all text in the game), filter, persist raw + refilter on join, stale-result
+  guard. Lint CL119 flags filtering without a rate limit.
+- **`TelemetryService` + `TelemetryLogic`** (Lune-tested): AnalyticsService wrapper for onboarding/recurring
+  funnels, economy sources/sinks, progression and custom events — static-name checks, cardinality budgets
+  matching the documented limits, per-server share of 120 + 20 × CCU/min, Studio printing, pcall everywhere.
+  `ShopService` logs purchases as economy sinks.
+- **`references/analytics-telemetry.md`** — what the platform already provides (Error Report, Observability),
+  documented limits, what to instrument per question and genre, release-day workflow.
+- **`Trove:AttachToCharacter(player, character)`** — cleans on respawn and on leave.
+- `LeaderboardService.NextResetAt()` for reset countdowns.
+- 4 new evals (datatype aliases, pet names, ragdolls, onboarding analytics); sharp-edges CX-69…CX-73;
+  monetization note on `GetProductInfoAsync` no longer returning `ProductId` for passes (2027-01-21).
+- `tests/luau`: 117 tests (TextRules, TelemetryLogic added).
+
+### Changed
+- Deprecation data resynced: 616 deprecated members (was ~560); `platform-features.md` regenerated
+  (16 features, incl. Avatar Joint Upgrade and the text-surface rules). All references re-verified (493 API
+  references, 0 missing).
+- CL077 now matches the real beta syntax (`export local|const|function`, `if/while local|const`); `const`
+  alone is shipped and stays valid.
+- Text filtering examples follow the official sample (no context argument for non-chat text).
+- Launch workflow: telemetry plan, text/joint compliance sweep, Error Report "new errors since" after publish.
+
+### Fixed
+- **`tools/sync_deprecations.py` silently stopped updating `platform-features.md`** after Roblox renamed the feed
+  (`latest-features.json` → `best-practices/best-practices.json`); it now finds either and fails loudly.
+- The resync would have flagged `item.name`, `order.number` and `cfg.unit` everywhere (new datatype aliases
+  `BrickColor.name`, `.number`, `Ray.unit`) — excluded from generic rules; regression lines in good.luau.
+- `RoundService`: players teleported onto the map fell into the void when a round aborted or crashed; after
+  results it respawned every player in the server (now only those still on the map).
+- `MovementService` leaked a connection and the old character on every respawn when
+  `PlayerCharacterDestroyBehavior` is off (it relied on old characters being destroyed).
+- `LeaderboardService` weekly board reset on Thursday 00:00 UTC (Unix epoch weekday); now Monday, configurable.
+- `audit_project.py` printed expressions as string literals and truncated call arguments in the persistence map.
+
 ## [1.4.0] - 2026-11-23
 
 Designer-quality UI: Cluau now works the way a UI designer does (mood → style tile → preset → wireframe →
@@ -198,7 +248,8 @@ big-studio practice, with ideas adapted from excaldev/ro-engineer (MIT).
 - `tools/build.py` validation and packaging; CI and tag-driven GitHub Release workflows.
 - Bilingual (Mongolian / English) README, example prompts, contributing guide.
 
-[Unreleased]: https://github.com/d3vnmd/cluau/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/d3vnmd/cluau/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/d3vnmd/cluau/releases/tag/v1.5.0
 [1.4.0]: https://github.com/d3vnmd/cluau/releases/tag/v1.4.0
 [1.3.0]: https://github.com/d3vnmd/cluau/releases/tag/v1.3.0
 [1.2.0]: https://github.com/d3vnmd/cluau/releases/tag/v1.2.0

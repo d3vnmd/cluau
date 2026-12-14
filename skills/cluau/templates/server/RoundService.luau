@@ -19,7 +19,8 @@
 	  • Not enough players during intermission → back to Lobby (no empty rounds).
 	  • All round connections live in one cleanup list and are disconnected when the round ends,
 	    so respawns and old characters can't leak handlers into the next round.
-	  • Maps are cloned from ServerStorage and destroyed after the round.
+	  • Maps are cloned from ServerStorage and destroyed after the round; everyone teleported onto the map
+	    (and only them) is respawned first — also when a round aborts or crashes, so nobody falls into the void.
 ]]
 
 local Players = game:GetService("Players")
@@ -132,6 +133,24 @@ local function spawnPoints(map: Model): { BasePart }
 	return points
 end
 
+-- Sends players still standing on the map back to the lobby: only those still on the character that was
+-- teleported (anyone who died already auto-respawned in the lobby; lobby players and spectators are untouched).
+local function respawn(players: { [Player]: Model })
+	for player, character in players do
+		if player.Parent == Players and player.Character == character then
+			task.spawn(function()
+				local ok, err = pcall(player.LoadCharacterAsync, player)
+				if not ok then
+					warn(`[RoundService] respawn failed for {player.Name}: {err}`)
+				end
+			end)
+		end
+	end
+end
+
+-- Everyone teleported onto the current map (module-level so the crash path can bring them back).
+local teleported: { [Player]: Model } = {}
+
 local function runRound()
 	local template = pickMap()
 	if template == nil then
@@ -175,6 +194,7 @@ local function runRound()
 			continue -- left or died while streaming
 		end
 		participants[player] = character
+		teleported[player] = character
 		if #points > 0 then
 			local point = points[(index - 1) % #points + 1]
 			character:PivotTo(point.CFrame + Vector3.new(0, 4, 0))
@@ -195,8 +215,11 @@ local function runRound()
 	local startedWith = countParticipants()
 	if startedWith < MIN_PLAYERS then
 		-- Someone left/died between intermission and start: abort, no rewards (prevents solo reward farming).
+		-- Bring back whoever was already teleported, or they fall into the void when the map goes.
 		disconnectRound()
 		table.clear(participants)
+		respawn(teleported)
+		table.clear(teleported)
 		map:Destroy()
 		return
 	end
@@ -230,15 +253,9 @@ local function runRound()
 	task.wait(RESULTS_SECONDS)
 
 	table.clear(participants)
+	respawn(teleported) -- only the players who were on the map; the lobby is left alone
+	table.clear(teleported)
 	map:Destroy()
-	for _, player in Players:GetPlayers() do
-		task.spawn(function()
-			local ok, err = pcall(player.LoadCharacterAsync, player)
-			if not ok then
-				warn(`[RoundService] respawn failed for {player.Name}: {err}`)
-			end
-		end)
-	end
 end
 
 local function loop()
@@ -259,6 +276,8 @@ local function loop()
 			if not ok then
 				warn(`[RoundService] round crashed: {err}`)
 				disconnectRound()
+				respawn(teleported)
+				table.clear(teleported)
 				local leftover = workspace:FindFirstChild("ActiveMap")
 				if leftover then
 					leftover:Destroy()
@@ -298,6 +317,7 @@ end
 function RoundService.Start()
 	Players.PlayerRemoving:Connect(function(player)
 		participants[player] = nil
+		teleported[player] = nil
 	end)
 	task.spawn(loop)
 end

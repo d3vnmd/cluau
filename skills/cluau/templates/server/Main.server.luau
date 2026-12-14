@@ -13,10 +13,12 @@ local ServerScriptService = game:GetService("ServerScriptService")
 require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Net"))
 
 local SERVICE_ORDER = {
+	"TelemetryService", -- first: captures errors raised while the other services start
 	"ModerationService",
 	"DataService",
 	"MonetizationService",
 	"ShopService",
+	"PlayerTextService",
 	"MovementService",
 	"LiveOpsService",
 	"NpcService",

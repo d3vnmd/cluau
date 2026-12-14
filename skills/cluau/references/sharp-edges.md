@@ -1,6 +1,6 @@
 # Sharp Edges — The Bugs That Ship
 
-> Last verified: 2026-11-22 against Roblox/creator-docs @ a23352b (docs snapshot 2026-11-21). Re-verify with `tools/verify_api_refs.py`.
+> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
 
 A severity-ranked catalog of the mistakes that actually reach live Roblox games (and that AI assistants make most). Use it two ways: **before writing** a system, scan the rows for its area; **when reviewing** code, cite the ID in each finding. Grow this file from real incidents. (Format inspired by excaldev/ro-engineer's SE catalog, MIT.)
 
@@ -77,6 +77,11 @@ Severity: **CRITICAL** = data loss, duplication, money, or full exploit · **HIG
 | CX-67 | MEDIUM | Async | AI/UI acts on outdated results (walks to an old goal, shows old data) | A yielding request's result applied after the state that requested it changed | Request ids / generation counters; drop results whose id is stale | — |
 | CX-68 | HIGH | Startup | One bad tagged instance stops a whole service | Unprotected per-instance setup (e.g. `SetNetworkOwner` on a template in ServerStorage) inside the startup loop | Guard preconditions (`CanSetNetworkOwnership`, `IsDescendantOf(workspace)`), `pcall` per instance, log and continue | — |
 | CX-65 | MEDIUM | Performance | Server FPS drops with many NPCs | One Humanoid + script per NPC | Plain server tables + client rendering; single update loop at 5–10 Hz | — |
+| CX-69 | HIGH | Characters | Aim/look-at/ragdoll scripts stop working or throw on 2027-02-18 | Code finds `Motor6D` by class or writes `Neck.C0`/`C1` on R15 avatars; the Avatar Joint Upgrade replaces them with `AnimationConstraint`s for every R15 game | Joints by name; `joint.Transform` in client `PreSimulation`; `IKControl`; `CharacterBreakJointsOnDeath = false` | CL026 |
+| CX-70 | HIGH | Text | Roblox limits ALL text in the game for ≥ 24 h (⏱️⏱️⏱️) | A sign/board/pet-name surface lets players edit text repeatedly, so they chat through it | One submission / player / 60 s per surface on the server, filter, refilter saved text on join (PlayerTextService) | CL119 |
+| CX-71 | MEDIUM | Monetization | Shop shows wrong/no product after 2027-01-21 | Code reads `ProductId` from `GetProductInfoAsync` for game passes/assets (no longer returned) | Key passes by their pass id; `ProductId` stays valid for developer products and in `ProcessReceipt` receipts | — |
+| CX-72 | MEDIUM | Lifecycle | Memory grows every respawn — or, with the setting on, code after a yield in `PlayerRemoving` finds a destroyed `Player` | `Workspace.PlayerCharacterDestroyBehavior`: when **off**, old characters are only unparented, so `Destroying` never fires and connections on them leak; when **on**, the engine `Destroy()`s old characters and the leaving `Player` | Never rely on either: clean per-character state on `player.CharacterRemoving` (`Trove:AttachToCharacter`), key tables by `UserId`, capture data before yielding | — |
+| CX-73 | MEDIUM | Lint/tooling | Code full of `.magnitude`, `cf.p`, `:lerp` passes review but is flagged deprecated (2026-12) | Lowercase datatype aliases copied from old tutorials | `.Magnitude`, `.Position`, `:Lerp` — `migrate_legacy.py` fixes them | CL024/CL025 |
 
 ## How to spot them fast (review heuristics)
 

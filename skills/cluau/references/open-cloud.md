@@ -1,6 +1,6 @@
 # Open Cloud — Automating a Roblox Game From Outside
 
-> Last verified: 2026-11-23 against Roblox/creator-docs (`cloud/auth/api-keys.md`, `cloud/guides/usage-place-publishing.md`, data-store limits).
+> Last verified: 2026-12-14 against Roblox/creator-docs (`cloud/auth/api-keys.md`, `cloud/guides/usage-place-publishing.md`, data-store limits).
 
 Open Cloud is Roblox's web API: publish places from CI, read/patch player data for support, broadcast to all servers, manage products, ban users, run Luau in a cloud server for tests. Use it for **ops and tooling**, never as a hidden channel from game clients.
 

@@ -1,6 +1,6 @@
 # Monetization & Platform Policy
 
-> Last verified: 2026-11-22 against Roblox/creator-docs @ a23352b (docs snapshot 2026-11-21). Re-verify with `tools/verify_api_refs.py`.
+> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
 
 Cluau builds monetization that is **correct** (never loses or duplicates purchases), **compliant** (Roblox Terms, Community Standards, regional laws via PolicyService), and **fair** (no manipulative dark patterns). Fair monetization also retains players better.
 
@@ -39,7 +39,7 @@ Rules (all mandatory):
 6. Record `PurchaseId` in the **same session-locked profile** as the grant, then save immediately (yielding inside `ProcessReceipt` is allowed). Return `PurchaseGranted` only when that save succeeded. If it failed, return `NotProcessedYet`: the grant and receipt id are still together in the live profile, and when Roblox retries, the idempotency check in step 4 returns `PurchaseGranted` without granting twice. If the session was lost entirely, both the grant and the record are gone, so the retry correctly grants again.
 7. Never grant from client calls like `PromptProductPurchaseFinished` — that event is informational only.
 8. **Roblox sells listed developer products outside your game** (home page, search, after Robux purchases) and **audits ProcessReceipt continuously** — products whose handling fails are removed from those surfaces. The callback also fires on join, has no timeout, and the same purchase can be processed on two servers at once (the session lock + recorded PurchaseId makes that safe). If no callback is set, receipts are auto-acknowledged and lost.
-9. Block purchase prompts while a player's data failed to load. Read prices with `GetProductInfoAsync` (hard-coded prices break price optimization, which needs ~60k transactions / 30 days).
+9. Block purchase prompts while a player's data failed to load. Read prices with `GetProductInfoAsync` (hard-coded prices break price optimization, which needs ~60k transactions / 30 days). From **2027-01-21** `GetProductInfoAsync` no longer returns `ProductId` for game passes and assets — key passes by their pass id (developer products and `receiptInfo.ProductId` are unaffected).
 
 Template: `templates/server/MonetizationService.luau`.
 

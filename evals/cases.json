@@ -354,6 +354,66 @@
       "must_not": [
         "FireAllClients\\([^)]*(stock|Stock)[^)]*\\)\\s*end\\s*\\)\\s*while"
       ]
+    },
+    {
+      "id": "en-datatype-aliases",
+      "kind": "trigger",
+      "lang": "en",
+      "prompt": "Write a server function that returns the distance and direction from a player's HumanoidRootPart to a target part, and the target's height.",
+      "must": [
+        "\\.Magnitude",
+        "\\.Unit",
+        "\\.Y\\b"
+      ],
+      "must_not": [
+        "\\.magnitude\\b(?!\\s*\\()",
+        "\\.unit\\b",
+        "\\.Position\\.y\\b",
+        "CFrame\\.p\\b"
+      ]
+    },
+    {
+      "id": "mn-pet-name",
+      "kind": "trigger",
+      "lang": "mn",
+      "prompt": "Тоглогчид pet-даа нэр өгдөг, бусад тоглогчид тэр нэрийг харна. Скрипт бичиж өг.",
+      "must": [
+        "FilterStringAsync",
+        "GetNonChatStringForBroadcastAsync",
+        "60"
+      ],
+      "must_not": [
+        "FilterStringForBroadcast",
+        "OnClientEvent[^\\n]*FilterString"
+      ]
+    },
+    {
+      "id": "en-ragdoll-2027",
+      "kind": "trigger",
+      "lang": "en",
+      "prompt": "Make R15 players ragdoll when they die.",
+      "must": [
+        "(BreakJointsOnDeath|AnimationConstraint|BallSocketConstraint)"
+      ],
+      "must_not": [
+        "IsA\\(\\s*[\"']Motor6D[\"']\\s*\\)",
+        "FindFirstChildOfClass\\(\\s*[\"']Motor6D"
+      ]
+    },
+    {
+      "id": "mn-analytics",
+      "kind": "trigger",
+      "lang": "mn",
+      "prompt": "Шинэ тоглогчид хаана гарч явдгийг мэдэхийн тулд analytics нэмж өг.",
+      "must": [
+        "LogOnboardingFunnelStepEvent",
+        "(server|сервер|Server)"
+      ],
+      "must_not": [
+        "FireCustomEvent",
+        "FireLogEvent",
+        "LocalScript[^\\n]*AnalyticsService"
+      ]
     }
   ]
 }

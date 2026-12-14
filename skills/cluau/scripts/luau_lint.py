@@ -45,6 +45,31 @@ def R(rule_id: str, severity: str, view: str, pattern: str, message: str, flags:
 
 NOT_MEMBER = r"(?<![\w.:])"  # not preceded by identifier char, '.' or ':'
 
+# Shared with migrate_legacy.py so the linter and the codemods agree on what is a datatype receiver.
+VECTOR_PROPS = (
+    "Position|Size|Velocity|AssemblyLinearVelocity|AssemblyAngularVelocity|LookVector|RightVector|UpVector|"
+    "XVector|YVector|ZVector|Unit|ViewportSize|AbsolutePosition|AbsoluteSize|AbsoluteWindowSize|"
+    "AbsoluteCanvasSize|CanvasPosition|Delta|MoveDirection|Orientation|Origin|Direction|Normal|"
+    "WorldPosition|WorldAxis|WorldCFrame|CFrame|CoordinateFrame|ExtentsSize|CameraOffset|Gravity|"
+    "PrimaryAxis|SecondaryAxis|Magnitude"
+)
+COLOR_PROPS = (
+    "Color|Color3|BackgroundColor3|TextColor3|ImageColor3|BorderColor3|TextStrokeColor3|PlaceholderColor3|"
+    "ScrollBarImageColor3|Ambient|OutdoorAmbient|FogColor|ColorShift_Top|ColorShift_Bottom|TintColor"
+)
+DATATYPE_CTOR = r"\b(?:Vector[23]|CFrame|Color3)\s*\.\s*(?:new|fromRGB|fromHex|fromHSV|lookAt|fromOrientation|fromEulerAnglesXYZ|fromEulerAnglesYXZ|Angles)\s*\([^()\n]*\)"
+VECTORISH_NAME = r"\b(?:\w*(?:[Dd]ir(?:ection)?|[Vv]ec(?:tor)?|[Oo]ffset|[Dd]elta|[Dd]iff|[Vv]elocity|Position)|v|d)"
+CFRAMEISH_NAME = r"\b\w*(?:CFrame|[Cc]frame|cf|CF)"
+DATATYPE_METHOD_ALIAS = r":\s*lerp\s*\(|\bVector[23]\s*\.\s*(?:min|max)\s*\("
+DATATYPE_PROPERTY_ALIAS = (
+    r"\.\s*magnitude\b(?!\s*\()"  # vector.magnitude(v) is a valid library call: excluded by the `(` check
+    + r"|(?:\)|" + VECTORISH_NAME + r")\s*\.\s*unit\b"
+    + r"|(?:" + CFRAMEISH_NAME + r"|GetPivot\s*\(\s*\))\s*\.\s*p\b(?!\s*\()"
+    + r"|\.\s*(?:" + VECTOR_PROPS + r")\s*\.\s*[xyz]\b"
+    + r"|\.\s*(?:" + COLOR_PROPS + r")\s*\.\s*[rgb]\b"
+    + r"|" + DATATYPE_CTOR + r"\s*\.\s*(?:[xyzp]|magnitude|unit)\b"
+)
+
 RULES: list[Rule] = [
     # ── scheduling ────────────────────────────────────────────────────────────
     R("CL001", "error", "code", NOT_MEMBER + r"wait\s*\(", "Deprecated `wait()` — use `task.wait()`."),
@@ -70,6 +95,15 @@ RULES: list[Rule] = [
     R("CL022", "error", "code", r":\s*(?:FindPartsInRegion3(?:WithIgnoreList|WithWhiteList)?|IsRegion3Empty(?:WithIgnoreList)?)\s*\(", "Deprecated region query — use `GetPartBoundsInBox/InRadius` or `GetPartsInPart` with `OverlapParams`."),
     R("CL023", "error", "code", r"Enum\s*\.\s*RaycastFilterType\s*\.\s*(?:Blacklist|Whitelist)\b", "Use `Enum.RaycastFilterType.Exclude` / `Include`."),
     # ── animation / characters ────────────────────────────────────────────────
+    # ── datatype aliases deprecated in the Dec 2026 docs. The generator can't lint these by name
+    #    (`x`, `p`, `lerp`, `magnitude` collide with `vector.magnitude`, `math.lerp`, user fields), so
+    #    these rules only fire where the receiver is clearly a Roblox datatype.
+    R("CL024", "error", "code", DATATYPE_METHOD_ALIAS, "Lowercase datatype method is deprecated — use `:Lerp` (numbers: `math.lerp`), `a:Min(b)` / `a:Max(b)`."),
+    R("CL025", "warn", "code", DATATYPE_PROPERTY_ALIAS, "Lowercase datatype property is deprecated — use `.Magnitude`, `.Unit`, `.Position` (not `.p`), `.X/.Y/.Z`, `.R/.G/.B`."),
+    # ── Avatar Joint Upgrade: every R15 avatar gets AnimationConstraint joints from 2027-02-18 (no opt-out).
+    R("CL026", "warn", "strings", r"(?:IsA|FindFirstChildOfClass|FindFirstChildWhichIsA|FindFirstAncestorOfClass|GetDescendantsOfClass)\s*\(\s*[\"']Motor6D[\"']\s*\)"
+      r"|(?i:\b(?:\w*_)?(?:neck|waist|(?:left|right)?(?:shoulder|hip|elbow|knee|wrist|ankle)|root(?:joint)?)(?:joint|motor)?\b)\s*\.\s*C[01]\s*=(?!=)",
+      "R15 avatars use AnimationConstraint joints from 2027-02-18 (Avatar Joint Upgrade): Motor6D lookups find nothing and writing C0/C1 errors. Find joints by name, pose via `joint.Transform` in a client `PreSimulation` handler, `IKControl` for look-at, `CharacterBreakJointsOnDeath = false` for ragdolls. R6/custom Motor6D rigs are unaffected (`-- cluau-ignore CL026`)."),
     R("CL030", "error", "code", r"\b\w*[Hh]umanoid\w*\s*:\s*LoadAnimation\s*\(", "`Humanoid:LoadAnimation` is deprecated — use the `Animator` inside the Humanoid."),
     R("CL031", "error", "code", r"\b\w*[Cc]ontroller\w*\s*:\s*LoadAnimation\s*\(", "`AnimationController:LoadAnimation` is deprecated — use its `Animator`."),
     # ── input ─────────────────────────────────────────────────────────────────
@@ -96,7 +130,7 @@ RULES: list[Rule] = [
     R("CL074", "error", "code", NOT_MEMBER + r"LoadLibrary\s*\(", "`LoadLibrary` was removed."),
     R("CL075", "warn", "code", NOT_MEMBER + r"(?:_G|shared)\s*\.", "Avoid `_G`/`shared` globals — use ModuleScripts."),
     R("CL076", "warn", "code", r"\bLoadStringEnabled\b", "Never enable `LoadStringEnabled`."),
-    R("CL077", "error", "code", r"(?m)^\s*(?:class\s+[A-Za-z_]\w*\b|export\s+[a-z_]\w*\s*=)|\b(?:if|while)\s+local\b", "Experimental/unshipped Luau syntax (`class`, `if local`, export-by-value) — not available in Roblox; use metatables / normal locals."),
+    R("CL077", "error", "code", r"(?m)^\s*(?:class\s+[A-Za-z_]\w*\b|export\s+(?:local|const|function)\b|export\s+[a-z_]\w*\s*=)|\b(?:if|elseif|while)\s+(?:local|const)\b", "Luau syntax that is RFC/beta only (`class`, `if local`/`while local`, `export local|const|function`) — not in live Roblox servers; use normal locals and `return` a module table. (`const x = …` alone IS shipped and fine.)"),
     R("CL078", "info", "code", r"\bPromptProductPurchaseFinished\b", "`PromptProductPurchaseFinished` is informational only — grant developer products exclusively in `ProcessReceipt`."),
     # ── stdlib ────────────────────────────────────────────────────────────────
     R("CL080", "error", "code", r"\btable\s*\.\s*(?:getn|foreach|foreachi)\b", "Removed Lua 5.0 table function — use `#t` and generalized `for`."),
@@ -148,6 +182,9 @@ FILE_RULES: list[FileRule] = [
     FR("CL114", "warn", "code", r"OnServerEvent\s*:\s*Connect\b|\bOnServerInvoke\s*=",
        r"\btypeof\s*\(|\btype\s*\(|\bGuard\.|\bsanitize\w*\s*\(|\bvalidate\w*\s*\(|\bValidate\w*\s*\(|\bt\.\w+\s*\(",
        "Remote handler with no argument validation in this file — every argument is `unknown`; check types/ranges (see Guard.luau)."),
+    FR("CL119", "warn", "code", r":\s*FilterStringAsync\s*\(",
+       r"(?i)cool_?down|rate_?limit|RateLimiter|TextRules|SUBMIT_INTERVAL|lastSubmit|nextAllowed",
+       "Player text is filtered but never rate-limited — every player-editable surface (sign, pet name, board) needs a server-side limit of one submission per player per 60 s, or Roblox limits all text in the game (see PlayerTextService.luau)."),
     FR("CL116", "warn", "code", r"PlayerAdded\s*:\s*Connect\b", r"\bGetPlayers\s*\(",
        "`PlayerAdded` connected without also looping `Players:GetPlayers()` — players who joined before this ran are skipped."),
     FR("CL117", "warn", "code", r":\s*GetDataStore\s*\(", r"\bBindToClose\b",

@@ -11,6 +11,8 @@ local SPECS = {
 	"./TradeLogic.spec",
 	"./Restock.spec",
 	"./Spring.spec",
+	"./TextRules.spec",
+	"./TelemetryLogic.spec",
 	"./Compile.spec",
 }
 

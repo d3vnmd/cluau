@@ -1,6 +1,6 @@
 # NPC AI — Pathfinding, Behavior, Scale
 
-> Last verified: 2026-11-23 against Roblox/creator-docs (PathfindingService, Path, PathfindingModifier, PathfindingLink, PathWaypoint). Template: `templates/server/NpcService.luau`.
+> Last verified: 2026-12-14 against Roblox/creator-docs (PathfindingService, Path, PathfindingModifier, PathfindingLink, PathWaypoint). Template: `templates/server/NpcService.luau`.
 
 ## Contents
 1. Choose the right movement model

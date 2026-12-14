@@ -1,6 +1,6 @@
 # Physics & Vehicles — Constraints, Ownership, Stability
 
-> Last verified: 2026-11-23 against Roblox/creator-docs (Workspace physics properties, constraint classes, VehicleSeat).
+> Last verified: 2026-12-14 against Roblox/creator-docs (Workspace physics properties, constraint classes, VehicleSeat).
 
 ## Contents
 1. Assemblies, anchoring, sleep

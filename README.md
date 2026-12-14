@@ -31,11 +31,19 @@ Modern strict Luau · Exploit-proof networking · Session-locked DataStores · F
 | Хэсэг | Агуулга |
 |---|---|
 | `SKILL.md` | Гол "prompt": ажиллах дараалал, заавал хийх өөрийгөө шалгах жагсаалт, архитектур, аюулгүй байдал, UI зарчим, өгөгдөл, монетизаци, гүйцэтгэл |
-| `references/` | 28 гүнзгий гарын авлага (шинэ: **UI дэлгэцийн 10 жор**): modern Luau, deprecated API (албан ёсны docs-оос автоматаар үүсгэсэн ~560 API), архитектур, **тоглоомын 14 төрлийн playbook**, Server Authority, аюулгүй байдал, DataStore, UI design system, гүйцэтгэлийн хатуу төсөв, монетизаци ба 2026 оны бодлого, **3D загвар/Blender/asset pipeline**, **polish, QA, launch**, sharp-edges (35 алдаа), toolchain, монгол нэр томьёо |
-| `templates/` | 27 бэлэн Luau модуль (`Restock`, `LiveOpsService`, `NpcService`, `AudioController` шинээр орсон): bootstrap, `Net`, `Guard`, `RateLimiter`, `Trove`, `Config`, `BufferCodec`, session-lock-той `DataService`, давхардалгүй `MonetizationService`, `ShopService`, `ModerationService`, **`TradeLogic`/`TradeService` (dupe-гүй солилцоо)**, **`RoundService`**, **`LeaderboardService`**, **`InputController` (Input Action System)**, `MovementService`, `Theme` (+ **7 дизайн preset**), `Components` (spring хөдөлгөөнтэй товч), `Spring`, `UIController` |
-| `scripts/luau_lint.py` | 61 гар дүрэм (шинэ: UI-д шууд `Color3`, хэт олон фонт) (аюулгүй байдлын CL110–CL118 орсон) + **Roblox-ийн албан ёсны docs-оос үүсгэсэн 391 deprecated нэр**. Зөв Luau-г (`math.pow`, `unpack`) буруу гэж тэмдэглэдэггүй |
+| `references/` | 29 гүнзгий гарын авлага (шинэ: **analytics/telemetry**, UI дэлгэцийн 10 жор): modern Luau, deprecated API (албан ёсны docs-оос автоматаар үүсгэсэн 616 API), архитектур, **тоглоомын 14 төрлийн playbook**, Server Authority, аюулгүй байдал, DataStore, UI design system, гүйцэтгэлийн хатуу төсөв, монетизаци ба 2026 оны бодлого, **3D загвар/Blender/asset pipeline**, **polish, QA, launch**, sharp-edges (73 алдаа), toolchain, монгол нэр томьёо |
+| `templates/` | 31 бэлэн Luau модуль (шинэ: `PlayerTextService`, `TelemetryService`) (`Restock`, `LiveOpsService`, `NpcService`, `AudioController` шинээр орсон): bootstrap, `Net`, `Guard`, `RateLimiter`, `Trove`, `Config`, `BufferCodec`, session-lock-той `DataService`, давхардалгүй `MonetizationService`, `ShopService`, `ModerationService`, **`TradeLogic`/`TradeService` (dupe-гүй солилцоо)**, **`RoundService`**, **`LeaderboardService`**, **`InputController` (Input Action System)**, `MovementService`, `Theme` (+ **7 дизайн preset**), `Components` (spring хөдөлгөөнтэй товч), `Spring`, `UIController` |
+| `scripts/luau_lint.py` | 65 гар дүрэм (шинэ: хуучирсан `.magnitude`/`cf.p`/`:lerp`, R15 `Motor6D`, хурд хязгааргүй текст) (аюулгүй байдлын CL110–CL118 орсон) + **Roblox-ийн албан ёсны docs-оос үүсгэсэн 391 deprecated нэр**. Зөв Luau-г (`math.pow`, `unpack`) буруу гэж тэмдэглэдэггүй |
 | `scripts/scaffold.py` | Rojo төсөл үүсгэгч (Selene, StyLua, Rokit, `.luaurc`) |
 | `scripts/style_tile.py` | **Style tile:** өнгө, фонт, товчны бүх төлөв, HUD/дэлгүүрийн жишээг HTML-ээр зурж, код бичихээс өмнө харуулна |
+
+### 1.5 хувилбарт юу шинэ вэ? — Roblox-ийн хамгийн сүүлийн өөрчлөлтүүд, том студийн хэмжилт
+
+- **12-р сарын 12-ны албан ёсны docs-оор шинэчилсэн:** Roblox `.magnitude`, `.unit`, `cf.p`, `v.x`, `:lerp` зэрэг жижиг үсэгтэй нэрсийг deprecated болгосон. Linter нь тэднийг барьж, `migrate_legacy.py` автоматаар засна (`item.unit` гэх мэт таны өөрийн хүснэгтийг хөндөхгүй).
+- **2027-02-18-нд бүх R15 avatar өөрчлөгдөнө:** `Motor6D` хайдаг, `Neck.C0` бичдэг ragdoll/aim код ажиллахаа болино. Skill үүнийг анхааруулж, шинэ аргыг (`AnimationConstraint`, `IKControl`) зааж өгнө.
+- **Pet нэр, самбарын текст:** Roblox шинэ дүрэм гаргасан — тоглогч бүр 60 секундэд нэг л удаа текст илгээх ёстой, эс бөгөөс тоглоомын бүх текстийг хязгаарладаг. Шинэ `PlayerTextService` үүнийг бүрэн хийдэг (шүүлт, хадгалалт, нэвтрэхэд дахин шүүх, үл үзэгдэх тэмдэгт арилгах).
+- **Том студи шиг хэмжилт:** `TelemetryService` — шинэ тоглогч хаана гарч явдаг (onboarding funnel), дэлгүүр хэр зарагддаг, мөнгө хаанаас орж хаашаа гардаг. Roblox-ийн хязгаарыг (100 event нэр, 120 + 20×CCU/мин) автоматаар сахина.
+- **Олдсон, засагдсан алдаа:** round тасрахад тоглогчид хоосон орон зайд унадаг байсан; respawn бүрт санах ой алдагддаг байсан; долоо хоногийн leaderboard Пүрэв гаригт reset болдог байсан (одоо Даваа); docs-ын feed-ийн зам өөрчлөгдөхөд хэрэгсэл чимээгүй хуучирдаг байсан.
 
 ### 1.4 хувилбарт юу шинэ вэ? — UI-г AI биш дизайнер хийсэн мэт
 
@@ -62,7 +70,7 @@ Modern strict Luau · Exploit-proof networking · Session-locked DataStores · F
 - **Бие даасан review:** код бичсэний дараа зохиогчийн бодлыг мэдэхгүй шинэ `cluau-reviewer` agent кодыг "эвдэрсэн" гэж үзээд шалгана. Алдааны каталог 65 болж өргөжсөн (trade dupe, respawn race, streaming nil, teleport data trust…).
 - **Хамгийн эрсдэлтэй системүүдийн template:** Trade, Round, Leaderboard, Input Action System.
 - **Аюулгүй байдлын lint:** `SetAsync` player key-д, `PurchaseId`-гүй `ProcessReceipt`, хадгалахаас өмнө `PurchaseGranted`, зайн шалгалтгүй `Touched`/`ProximityPrompt`, шалгалтгүй remote гэх мэтийг автоматаар барина.
-- **Eval:** монгол, англи 19 хүсэлтээр skill зөв асаж байгаа, хуучирсан код бичихгүй байгаа, монголоор хариулж байгааг хэмждэг.
+- **Eval:** монгол, англи 30 хүсэлтээр skill зөв асаж байгаа, хуучирсан код бичихгүй байгаа, монголоор хариулж байгааг хэмждэг.
 
 ### 1.1 хувилбарт юу шинэ вэ?
 
@@ -137,16 +145,17 @@ cluau/
 ├── .claude-plugin/            plugin.json + marketplace.json (Claude Code plugin)
 ├── skills/cluau/
 │   ├── SKILL.md               the core prompt (operating loop, rules, self-review gate)
-│   ├── references/            28 deep-dive guides, loaded on demand
+│   ├── references/            29 deep-dive guides, loaded on demand
 │   │   ├── luau-modern.md         strict types, task library, idioms, pitfalls
 │   │   ├── deprecated-apis.md     hand-written migration guide + "NOT deprecated" table
-│   │   ├── deprecated-index.md    GENERATED from official docs: ~560 deprecated members
+│   │   ├── deprecated-index.md    GENERATED from official docs: 616 deprecated members
 │   │   ├── platform-features.md   GENERATED: Roblox's agent-facing "use this now" feed
 │   │   ├── genre-playbooks.md     14 genres: ownership, data, exploits, budgets, monetization
 │   │   ├── server-authority.md    AuthorityMode=Server, BindToSimulation, limits
 │   │   ├── assets-pipeline.md     Blender/FBX/glTF, meshes, PBR, LOD, rigs, lighting, free models
 │   │   ├── polish-qa-launch.md    game feel, audio, accessibility, device lab, launch checklist
-│   │   ├── sharp-edges.md         35 ID'd bugs that ship (review format)
+│   │   ├── analytics-telemetry.md funnels, economy, limits, Error Report / Observability workflow
+│   │   ├── sharp-edges.md         73 ID'd bugs that ship (review format)
 │   │   ├── toolchain-workflow.md  evidence levels, Rojo, CI, Studio MCP verification
 │   │   ├── architecture.md        containers, replication, services/controllers, streaming
 │   │   ├── networking-security.md threat model, validation, rate limits, anti-cheat
@@ -158,14 +167,15 @@ cluau/
 │   │   ├── game-design.md         loops per genre, progression math, economy, FTUE
 │   │   ├── debugging-testing.md   error → cause → fix table, test checklists
 │   │   └── mongolian-glossary.md  consistent Mongolian terminology
-│   ├── templates/             27 production Luau modules + design-doc templates (lint-clean; pure ones unit-tested)
+│   ├── templates/             31 production Luau modules + design-doc templates (lint-clean; pure ones unit-tested)
 │   │   ├── server/            Main.server, DataService, MonetizationService, ShopService, ModerationService,
-│   │   │                      TradeLogic + TradeService, RoundService, LeaderboardService, MovementService
+│   │   │                      TradeLogic + TradeService, RoundService, LeaderboardService, MovementService,
+│   │   │                      PlayerTextService, TelemetryService
 │   │   ├── client/            Main.client, UIController, InputController
-│   │   ├── shared/            Net, Guard, RateLimiter, Trove, Config, BufferCodec, Restock, Spring
+│   │   ├── shared/            Net, Guard, RateLimiter, Trove, Config, BufferCodec, Restock, Spring, TextRules, TelemetryLogic
 │   │   └── ui/                Theme (tokens from a preset), ThemePresets (generated), Components (stateful, sprung)
 │   ├── scripts/
-│   │   ├── luau_lint.py       61 hand rules (incl. security CL110–CL118, UI tokens CL097–CL098) + 391 generated deprecated names
+│   │   ├── luau_lint.py       65 hand rules (security CL110–CL119, UI tokens CL097–CL098, datatype aliases CL024–CL025, R15 joints CL026) + 391 generated deprecated names
 │   │   ├── data/              deprecated_apis.json (generated)
 │   │   ├── scaffold.py        Rojo project generator
 │   │   ├── migrate_legacy.py  safe automatic modernization of legacy Luau
@@ -177,9 +187,9 @@ cluau/
 │       └── themes/            7 design presets (JSON source of truth)
 ├── skills/cluau/workflows/    10 step-by-step playbooks (new game, debug, migrate, audits, UI, launch)
 ├── agents/cluau-reviewer.md   independent adversarial reviewer (Claude Code plugin agent)
-├── evals/cases.json           19 Mongolian/English behavioral evals
+├── evals/cases.json           30 Mongolian/English behavioral evals
 ├── tests/
-│   ├── luau/                  Lune specs for pure templates + compile check of every template (91 tests)
+│   ├── luau/                  Lune specs for pure templates + compile check of every template (117 tests)
 │   ├── fixtures/              good/bad/security fixtures for the linter
 │   └── test_*.py              linter, eval-grader tests
 ├── tools/

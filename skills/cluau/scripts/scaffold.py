@@ -56,6 +56,10 @@ FILE_MAP = {
     "ui/Components.luau": "src/shared/UI/Components.luau",
     "ui/ThemePresets.luau": "src/shared/UI/ThemePresets.luau",
     "shared/Spring.luau": "src/shared/Spring.luau",
+    "server/PlayerTextService.luau": "src/server/Services/PlayerTextService.luau",
+    "shared/TextRules.luau": "src/shared/TextRules.luau",
+    "server/TelemetryService.luau": "src/server/Services/TelemetryService.luau",
+    "shared/TelemetryLogic.luau": "src/shared/TelemetryLogic.luau",
 }
 
 ASSET_MAP = {

@@ -1,6 +1,6 @@
 # Deprecated API Index (generated)
 
-Generated from the official Roblox docs source (`Roblox/creator-docs` @ `a23352b27af917e55e165e4d42583580700d1fbf 2026-11-21`, CC BY 4.0 by Roblox)
+Generated from the official Roblox docs source (`Roblox/creator-docs` @ `f1ece7cb80df667ec3578df1f85fd4581a167278 2026-12-12`, CC BY 4.0 by Roblox)
 by `tools/sync_deprecations.py`.
 Do not edit by hand — re-run the tool. Hand-written migration advice lives in `deprecated-apis.md`.
 
@@ -110,6 +110,7 @@ Never emit anything in this file in new code. `lint` = flagged automatically by 
 | `AvatarEditorService:GetRecommendedBundles` | method | yes | — |
 | `AvatarEditorService:SearchCatalog` | method | yes | — |
 | `BadgeService:AwardBadge` | method | yes | Use `Class.BadgeService:AwardBadgeAsync()|AwardBadgeAsync()` instead. |
+| `BadgeService:CheckUserBadgesAsync` | method | yes | Use `Class.BadgeService:GetUserBadgesAsync()|GetUserBadgesAsync()` instead, which also returns the date each badge was awarded. |
 | `BadgeService:IsDisabled` | method | yes | This function is deprecated. |
 | `BadgeService:IsLegal` | method | yes | This function is deprecated and will always return true. |
 | `BadgeService:UserHasBadge` | method | yes | This method has been superseded by `Class.BadgeService:UserHasBadgeAsync()` which should be used for new work instead. |
@@ -186,7 +187,29 @@ Never emit anything in this file in new code. `lint` = flagged automatically by 
 | `BodyVelocity.maxForce` | property |  | This property is a deprecated variant of `BodyVelocity.MaxForce` which should be used instead. |
 | `BodyVelocity.velocity` | property |  | This property is a deprecated variant of `BodyVelocity.Velocity` which should be used instead. |
 | `BoolValue.changed` | event |  | This event is a deprecated variant of `BoolValue.Changed` which should be used instead. |
+| `BrickColor.name` | property |  | This property is functionally equivalent to `BrickColor.Name`. |
+| `BrickColor.number` | property |  | This property is functionally equivalent to `BrickColor.Number`. |
 | `BrickColorValue.changed` | event |  | This event is a deprecated variant of `BrickColorValue.Changed` which should be used instead. |
+| `CFrame:inverse` | method | yes | This method is functionally equivalent to `Datatype.CFrame:Inverse()`. |
+| `CFrame:lerp` | method |  | This method is functionally equivalent to `Datatype.CFrame:Lerp()`. |
+| `CFrame.lookVector` | property | yes | This property is functionally equivalent to `CFrame.LookVector`. |
+| `CFrame.p` | property |  | This property is functionally equivalent to `CFrame.Position`. |
+| `CFrame:pointToObjectSpace` | method | yes | This method is functionally equivalent to `Datatype.CFrame:PointToObjectSpace()`. |
+| `CFrame:pointToWorldSpace` | method | yes | This method is functionally equivalent to `Datatype.CFrame:PointToWorldSpace()`. |
+| `CFrame.rightVector` | property | yes | This property is functionally equivalent to `CFrame.RightVector`. |
+| `CFrame:toAxisAngle` | method | yes | This method is functionally equivalent to `Datatype.CFrame:ToAxisAngle()`. |
+| `CFrame:toEulerAngles` | method | yes | This method is functionally equivalent to `Datatype.CFrame:ToEulerAngles()`. |
+| `CFrame:toEulerAnglesXYZ` | method | yes | This method is functionally equivalent to `Datatype.CFrame:ToEulerAnglesXYZ()`. |
+| `CFrame:toEulerAnglesYXZ` | method | yes | This method is functionally equivalent to `Datatype.CFrame:ToEulerAnglesYXZ()`. |
+| `CFrame:toObjectSpace` | method | yes | This method is functionally equivalent to `Datatype.CFrame:ToObjectSpace()`. |
+| `CFrame:toOrientation` | method | yes | This method is functionally equivalent to `Datatype.CFrame:ToOrientation()`. |
+| `CFrame:toWorldSpace` | method | yes | This method is functionally equivalent to `Datatype.CFrame:ToWorldSpace()`. |
+| `CFrame.upVector` | property | yes | This property is functionally equivalent to `CFrame.UpVector`. |
+| `CFrame:vectorToObjectSpace` | method | yes | This method is functionally equivalent to `Datatype.CFrame:VectorToObjectSpace()`. |
+| `CFrame:vectorToWorldSpace` | method | yes | This method is functionally equivalent to `Datatype.CFrame:VectorToWorldSpace()`. |
+| `CFrame.x` | property |  | This property is functionally equivalent to `CFrame.X`. |
+| `CFrame.y` | property |  | This property is functionally equivalent to `CFrame.Y`. |
+| `CFrame.z` | property |  | This property is functionally equivalent to `CFrame.Z`. |
 | `CFrameValue.changed` | event |  | This event is a deprecated variant of `CFrameValue.Changed` which should be used instead. |
 | `Camera.CoordinateFrame` | property | yes | This item has been superseded by `Camera.CFrame` which should be used in all new work. |
 | `Camera:GetLargestCutoffDistance` | method | yes | This method is deprecated. |
@@ -206,6 +229,10 @@ Never emit anything in this file in new code. `lint` = flagged automatically by 
 | `CollectionService:GetCollection` | method | yes | This item has been superseded by a `CollectionService` tagging method. |
 | `CollectionService.ItemAdded` | event | yes | This item has been superseded by a `CollectionService` tagging method. |
 | `CollectionService.ItemRemoved` | event | yes | This item has been superseded by a `CollectionService` tagging method. |
+| `Color3.b` | property |  | This property is functionally equivalent to `Color3.B`. |
+| `Color3.g` | property |  | This property is functionally equivalent to `Color3.G`. |
+| `Color3:lerp` | method |  | This method is functionally equivalent to `Datatype.Color3:Lerp()`. |
+| `Color3.r` | property |  | This property is functionally equivalent to `Color3.R`. |
 | `Color3.toHSV` | function | yes | This function is functionally equivalent to `Datatype.Color3:ToHSV()`. |
 | `Color3Value.changed` | event |  | This deprecated event is a variant of `Color3Value.Changed` which should be used instead. |
 | `Constraint:GetDebugAppliedForce` | method | yes | This method should not be used in new work. |
@@ -496,6 +523,7 @@ Never emit anything in this file in new code. `lint` = flagged automatically by 
 | `PointsService.PointsAwarded` | event | yes | This function was once part of the `PointService` class used to control an ancient achievement system since removed and deprecated. |
 | `Pose.MaskWeight` | property | yes | This property is deprecated. |
 | `PoseBase.Weight` | property |  | This property is deprecated. |
+| `Ray.unit` | property |  | This property is functionally equivalent to `Ray.Unit`. |
 | `RayValue.changed` | event |  | This event is a deprecated variant of `RayValue.Changed` which should be used instead. |
 | `DebuggerManager` | global | yes | The `DebuggerManager` is obsolete and serves little to no use case for developers. |
 | `delay` | global |  | This method has been superseded by `Library.task.delay()` and should not be used for future work. |
@@ -525,6 +553,8 @@ Never emit anything in this file in new code. `lint` = flagged automatically by 
 | `ScreenshotHud.ExperienceNameOverlayEnabled` | property | yes | This property is deprecated. |
 | `ScreenshotHud.OverlayFont` | property | yes | This property is deprecated. |
 | `ScreenshotHud.UsernameOverlayEnabled` | property | yes | This property is deprecated. |
+| `Secret:addPrefix` | method | yes | This method is functionally equivalent to `Datatype.Secret:AddPrefix()`. |
+| `Secret:addSuffix` | method | yes | This method is functionally equivalent to `Datatype.Secret:AddSuffix()`. |
 | `SensorBase:Sense` | method |  | This method should not be used in new work. |
 | `ServiceProvider:getService` | method | yes | This deprecated function is a variant of `Class.ServiceProvider:GetService()` which should be used instead. |
 | `ServiceProvider:service` | method | yes | This item has been superseded by `Class.ServiceProvider:GetService()` which should be used in all new work. |
@@ -541,7 +571,12 @@ Never emit anything in this file in new code. `lint` = flagged automatically by 
 | `SkateboardPlatform.unequipped` | event |  | This deprecated event is a variant of `SkateboardPlatform.Unequipped` which has also been deprecated. |
 | `Skin.SkinColor` | property | yes | This object has been deprecated and superseded by `BodyColors`. |
 | `SlidingBallConstraint.SoftlockServoUponReachingTarget` | property |  | This property should not be used in new work. |
+| `SocialService.CallInviteStateChanged` | event | yes | — |
+| `SocialService:CanSendCallInviteAsync` | method | yes | — |
+| `SocialService.OnCallInviteInvoked` | callback | yes | — |
+| `SocialService.PhoneBookPromptClosed` | event | yes | — |
 | `SocialService:PromptLinkSharing` | method | yes | Use `Class.SocialService:PromptLinkSharingAsync()|PromptLinkSharingAsync()` instead. |
+| `SocialService:PromptPhoneBook` | method | yes | — |
 | `Sound.EmitterSize` | property | yes | This property has deprecated in favor of `Sound.RollOffMinDistance` and `Sound.RollOffMaxDistance` which should be used instead in new work. |
 | `Sound.MaxDistance` | property |  | This property has deprecated in favor of `Sound.RollOffMinDistance` and `Sound.RollOffMaxDistance` which should be used instead in new work. |
 | `Sound.MinDistance` | property | yes | MinDistance has been superseded by `Sound.EmitterSize`, whose name better describes this properties behavior. |
@@ -592,6 +627,7 @@ Never emit anything in this file in new code. `lint` = flagged automatically by 
 | `TextLabel.TextWrap` | property |  | This property is simply an alias for `TextWrapped`. |
 | `TextService:FilterAndTranslateStringAsync` | method | yes | This method is no longer supported and should not be used. |
 | `TorsionSpringConstraint.LimitEnabled` | property | yes | This property is deprecated. |
+| `UDim2:lerp` | method |  | This method is functionally equivalent to `Datatype.UDim2:Lerp()`. |
 | `UIGridStyleLayout:ApplyLayout` | method | yes | — |
 | `UIGridStyleLayout:SetCustomSortFunction` | method | yes | This method is deprecated in favor of using other SortOrder means, such as by Name or LayoutOrder. |
 | `UserGameSettings.ControlMode` | property | yes | This property has been deprecated. |
@@ -600,7 +636,28 @@ Never emit anything in this file in new code. `lint` = flagged automatically by 
 | `UserInputService.UserCFrameChanged` | event |  | Use `VRService.UserCFrameChanged` instead. |
 | `UserInputService.UserHeadCFrame` | property | yes | This item has been superseded by `Class.UserInputService:GetUserCFrame()` which should be used in all new work. |
 | `UserInputService.VREnabled` | property |  | This property has been superseded by `VRService.VREnabled` which should be used in all new work. |
+| `Vector2:lerp` | method |  | This method is functionally equivalent to `Datatype.Vector2:Lerp()`. |
+| `Vector2.magnitude` | property |  | This property is functionally equivalent to `Vector2.Magnitude`. |
+| `Vector2.max` | function |  | This function is functionally equivalent to `Datatype.Vector2:Max()`. |
+| `Vector2.min` | function |  | This function is functionally equivalent to `Datatype.Vector2:Min()`. |
+| `Vector2.unit` | property |  | This property is functionally equivalent to `Vector2.Unit`. |
+| `Vector2.x` | property |  | This property is functionally equivalent to `Vector2.X`. |
+| `Vector2.y` | property |  | This property is functionally equivalent to `Vector2.Y`. |
+| `Vector2int16.x` | property |  | This property is functionally equivalent to `Vector2int16.X`. |
+| `Vector2int16.y` | property |  | This property is functionally equivalent to `Vector2int16.Y`. |
+| `Vector3:isClose` | method | yes | This method is functionally equivalent to `Datatype.Vector3:FuzzyEq()`. |
+| `Vector3:lerp` | method |  | This method is functionally equivalent to `Datatype.Vector3:Lerp()`. |
+| `Vector3.magnitude` | property |  | This property is functionally equivalent to `Vector3.Magnitude`. |
+| `Vector3.max` | function |  | This function is functionally equivalent to `Datatype.Vector3:Max()`. |
+| `Vector3.min` | function |  | This function is functionally equivalent to `Datatype.Vector3:Min()`. |
+| `Vector3.unit` | property |  | This property is functionally equivalent to `Vector3.Unit`. |
+| `Vector3.x` | property |  | This property is functionally equivalent to `Vector3.X`. |
+| `Vector3.y` | property |  | This property is functionally equivalent to `Vector3.Y`. |
+| `Vector3.z` | property |  | This property is functionally equivalent to `Vector3.Z`. |
 | `Vector3Value.changed` | event |  | This deprecated event is a variant of `Vector3Value.Changed` which should be used instead. |
+| `Vector3int16.x` | property |  | This property is functionally equivalent to `Vector3int16.X`. |
+| `Vector3int16.y` | property |  | This property is functionally equivalent to `Vector3int16.Y`. |
+| `Vector3int16.z` | property |  | This property is functionally equivalent to `Vector3int16.Z`. |
 | `VehicleSeat.Steer` | property |  | This property is no longer replicated and has been deprecated in favor of `SteerFloat` which is a float variant and should be used instead. |
 | `VehicleSeat.Throttle` | property |  | This property is not longer replicated and has been deprecated in favor of `ThrottleFloat` which is a float variant and should be used instead. |
 | `Workspace:BreakJoints` | method |  | This method is deprecated. |
@@ -620,6 +677,6 @@ Never emit anything in this file in new code. `lint` = flagged automatically by 
 | `WrapLayer.Puffiness` | property |  | — |
 | `WrapLayer.ShrinkFactor` | property |  | — |
 | `WrapTarget.Stiffness` | property |  | — |
-| `table.foreach` | function | yes | — |
-| `table.foreachi` | function | yes | — |
-| `table.getn` | function | yes | — |
+| `table.foreach` | function | yes | This function is deprecated and should not be used in new work. |
+| `table.foreachi` | function | yes | This function is deprecated and should not be used in new work. |
+| `table.getn` | function | yes | This function is deprecated and should not be used in new work. |

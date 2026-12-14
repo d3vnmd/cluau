@@ -1,10 +1,10 @@
 # Deprecated & Legacy APIs → Modern Replacements
 
-> Last verified: 2026-11-22 against Roblox/creator-docs @ a23352b (docs snapshot 2026-11-21). Re-verify with `tools/verify_api_refs.py`.
+> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
 
 Cluau never emits the "Avoid" column in new code. When reviewing user code that contains them, point them out and migrate. The `scripts/luau_lint.py` linter detects these automatically (hand rules CL0xx + rules CL2xx generated from the official docs).
 
-**Verified against `Roblox/creator-docs` @ 2026-11-21.** This file is the hand-written migration guide; the complete machine-generated list is `deprecated-index.md`, and the official "use this now" feed is `platform-features.md`.
+**Verified against `Roblox/creator-docs` @ 2026-12-12.** This file is the hand-written migration guide; the complete machine-generated list is `deprecated-index.md`, and the official "use this now" feed is `platform-features.md`.
 
 ## NOT deprecated — do not "fix" these
 
@@ -17,6 +17,8 @@ Cluau never emits the "Avoid" column in new code. When reviewing user code that 
 | `ContextActionService` | No deprecation tag, but "being sunset" — prefer the Input Action System for new gameplay input |
 | `Debris:AddItem` | Current (lowercase `addItem` is deprecated) |
 | `math.pow`, `unpack`, `table.maxn`, `//`, `+=`, `continue`, `const`, string interpolation | Valid Luau |
+| `vector.magnitude(v)`, `math.lerp(a, b, t)`, `vector.create` | Valid library calls (only the *datatype* members `v.magnitude` / `v:lerp` are deprecated) |
+| `Weld.C0/C1`, `Motor6D` in your own tools, vehicles, R6 or saved rigs | Current — only R15 **avatar** joints change (see Animation & characters) |
 | `time()` | Required for simulation time inside `RunService:BindToSimulation` |
 
 Status legend: **D** = officially deprecated, **L** = legacy/superseded (still works but there is a better API), **U** = unsafe pattern.
@@ -32,6 +34,24 @@ Status legend: **D** = officially deprecated, **L** = legacy/superseded (still w
 | `elapsedTime()`, `ElapsedTime()`, `time()` for durations | L | `os.clock()` | |
 | `Debris:AddItem(x, t)` | L | `task.delay(t, x.Destroy, x)` | Debris is fine for rare use, but hides lifetime logic. |
 | `coroutine.wrap` for fire-and-forget | L | `task.spawn` | Errors in `coroutine.wrap` surface poorly. |
+
+## Datatypes (lowercase aliases deprecated in the 2026-12 docs)
+
+All are "functionally equivalent" renames — `scripts/migrate_legacy.py` rewrites them (M24–M31) except `:lerp`, which
+stays manual because a user class may define its own `lerp`.
+
+| Avoid | Use |
+|---|---|
+| `v.magnitude`, `v.unit`, `v.x` / `.y` / `.z` (Vector3, Vector2, Vector3int16, Vector2int16) | `v.Magnitude`, `v.Unit`, `v.X` / `.Y` / `.Z` |
+| `cf.p`, `cf.x`, `cf.lookVector`, `cf.rightVector`, `cf.upVector` | `cf.Position`, `cf.X`, `cf.LookVector`, `cf.RightVector`, `cf.UpVector` |
+| `cf:inverse()`, `cf:toObjectSpace()`, `:toWorldSpace()`, `:pointToObjectSpace()`, `:vectorToWorldSpace()`, `:toEulerAnglesXYZ()`, `:toOrientation()`, `:toAxisAngle()` | PascalCase: `:Inverse()`, `:ToObjectSpace()`, … |
+| `a:lerp(b, t)` (Vector2/3, CFrame, Color3, UDim2) | `a:Lerp(b, t)`; plain numbers: `math.lerp(a, b, t)` |
+| `Vector3.min(a, b)`, `Vector3.max(a, b)` (also Vector2) | `a:Min(b)`, `a:Max(b)` |
+| `color.r`, `.g`, `.b` | `color.R`, `.G`, `.B` |
+| `v:isClose(other)` | `v:FuzzyEq(other)` |
+| `brickColor.name`, `.number`; `ray.unit` | `.Name`, `.Number`; `ray.Unit` |
+| `BadgeService:CheckUserBadgesAsync` | `BadgeService:GetUserBadgesAsync` (also returns award dates) |
+| `SocialService:PromptPhoneBook`, `CanSendCallInviteAsync`, `OnCallInviteInvoked` | Removed feature — use `PromptGameInvite` / Party API |
 
 ## Instances
 
@@ -98,6 +118,10 @@ Constraint movers need an `Attachment` in the part. Remember `RelativeTo` (World
 | `Players:CreateHumanoidModelFromDescription/FromUserId`, `GetHumanoidDescriptionFromUserId/FromOutfitId` | The `…Async` versions |
 | `KeyframeReached` for gameplay events | Animation markers + `AnimationTrack:GetMarkerReachedSignal(name)` |
 | New characters built on Motor6D only | `StarterPlayer.AvatarJointUpgrade` (AnimationConstraints) + Character Controller Library (`require("@rbx/AvatarAbilities")`) |
+| `char:FindFirstChildOfClass("Motor6D")`, `joint:IsA("Motor6D")` on R15 avatars | Find joints by **name** (`torso:FindFirstChild("Waist")`) and accept either class — from **2027-02-18 every R15 avatar spawns with `AnimationConstraint` + `BallSocketConstraint` joints** (no opt-out) |
+| `Neck.C0 = …`, `RightShoulder.C1 = …` (aim, look-at, procedural poses) | Writing C0/C1/Part0/Part1 on upgraded joints **errors**. Client `RunService.PreSimulation`: `joint.Transform = offset * joint.Transform` (skip when `Animator.EvaluationThrottled`); replicate aim as attributes; `IKControl` for look-at |
+| Ragdolls that disable Motor6Ds and add `BallSocketConstraint`s | `StarterPlayer.CharacterBreakJointsOnDeath = false` + the upgraded joints' physics (powered ragdolls) |
+| Moving `RigAttachment` CFrames for poses | Don't move rig attachments; find them with `FindFirstChild(name, true)` |
 
 Animation ownership: animations loaded on the client for the local character replicate automatically. NPC animations should be played on the server (or on each client for pure visuals).
 
@@ -122,9 +146,10 @@ The **Input Action System** (`InputContext`, `InputAction`, `InputBinding`) is s
 |---|---|
 | `Player.Chatted` command parsing; relaying chat through RemoteEvents | `TextChatCommand` (PrimaryAlias, Triggered); all player text through TextChatService (legacy chat is gone 2026-10; scripts lose access to message text by May 2027) |
 | Legacy `Chat` service, `ChatService` Lua modules, `Chat:Chat()` | `TextChatService` (`TextChannel:DisplaySystemMessage`, `TextChatCommand`, `OnIncomingMessage`, bubble chat config) |
-| `Chat:FilterStringAsync`, `FilterStringForBroadcast` | `TextService:FilterStringAsync(text, userId, Enum.TextFilterContext.PublicChat)` → `GetNonChatStringForBroadcastAsync()` / `GetNonChatStringForUserAsync(toUserId)` |
+| `Chat:FilterStringAsync`, `FilterStringForBroadcast` | `TextService:FilterStringAsync(text, fromUserId)` → `GetNonChatStringForBroadcastAsync()` / `GetNonChatStringForUserAsync(toUserId)` (official sample: no context argument for non-chat text) |
 | `StarterGui:SetCore("ChatMakeSystemMessage")` | `TextChannels.RBXGeneral:DisplaySystemMessage(text)` on client |
 | Showing unfiltered player text (pet names, signs, plot names) | Always filter; on failure show nothing / default name |
+| Unlimited edits to a player text surface (signs, boards, pet names, titles) | **One submission per player per 60 s per surface, enforced on the server** (else Roblox detects chat outside TextChatService and limits all text in the game for ≥ 24 h — players see ⏱️⏱️⏱️). Refilter saved text on join (the author must be in the server). `templates/server/PlayerTextService.luau` |
 
 ## Teleport, data, social
 

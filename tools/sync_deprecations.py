@@ -38,6 +38,9 @@ GENERIC_NAMES = {
     "target", "equipped", "unequipped", "part1", "Shiny", "Specular", "Puffiness", "Stiffness", "ShrinkFactor",
     "Localize", "Elasticity", "Friction", "SpecificGravity", "AssetId", "ApiKey", "OnClose", "workspace",
     "lighting", "Transparency", "Insert", "Reset", "Sense", "fire", "Interpolate", "move", "moveTo", "resize",
+    # Datatype aliases deprecated Dec 2026 whose names are everyday field names (item.name, order.number,
+    # cfg.unit). luau_lint.py CL025 catches them where the receiver is clearly a datatype.
+    "name", "number", "unit", "magnitude",
 }
 CLASS_CONTEXT_SKIP = {"Plane", "Status", "Hat", "Flag", "Message", "Hint", "Skin", "Hole"}  # only via Instance.new/IsA
 
@@ -159,17 +162,44 @@ def main() -> int:
     return 0
 
 
+# Roblox has moved this feed before (latest-features/ → best-practices/, Dec 2026). Never skip it silently:
+# a stale feed is exactly the "outdated advice" this skill exists to prevent.
+FEED_CANDIDATES = (
+    ("best-practices", "best-practices.json"),
+    ("latest-features", "latest-features.json"),
+)
+
+
+def find_feed(docs: str) -> str:
+    base = os.path.join(docs, "content", "en-us")
+    for folder, name in FEED_CANDIDATES:
+        path = os.path.join(base, folder, name)
+        if os.path.isfile(path):
+            return path
+    # Last resort: any *.json under content/en-us with a top-level "features" list.
+    for path in sorted(glob.glob(os.path.join(base, "*", "*.json"))):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, dict) and isinstance(data.get("features"), list) and data.get("schemaVersion"):
+            return path
+    raise SystemExit("Roblox feature feed not found in creator-docs (looked for best-practices.json / "
+                     "latest-features.json) — update FEED_CANDIDATES in tools/sync_deprecations.py")
+
+
 def write_features(docs: str, rev: str) -> None:
     """Render Roblox's agent-facing feature feed (what to use now, what it replaces) into a reference file."""
-    feed_path = os.path.join(docs, "content", "en-us", "latest-features", "latest-features.json")
-    if not os.path.isfile(feed_path):
-        return
-    with open(feed_path, encoding="utf-8") as fh:
+    path = find_feed(docs)
+    with open(path, encoding="utf-8") as fh:
         feed = json.load(fh)
+    if not feed.get("features"):
+        raise SystemExit(f"feature feed {path} has no features — schema changed? refusing to write an empty reference")
     lines = [
         "# Current Platform Features (generated)",
         "",
-        f"Source: Roblox `latest-features.json` (updated {feed.get('updatedAt', '?')}) from `Roblox/creator-docs` @ `{rev}`,",
+        f"Source: Roblox `{os.path.basename(path)}` (updated {feed.get('updatedAt', '?')}) from `Roblox/creator-docs` @ `{rev}`,",
         "licensed CC BY 4.0 by Roblox. Regenerate with `tools/sync_deprecations.py`; do not edit by hand.",
         "",
         "Roblox publishes this feed for AI agents: each entry is the *current* way to build something and lists what it",

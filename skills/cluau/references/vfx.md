@@ -1,6 +1,6 @@
 # VFX — Particles, Beams, Trails That Read Well and Run on Phones
 
-> Last verified: 2026-11-23 against Roblox/creator-docs (ParticleEmitter, Beam, Trail, Highlight).
+> Last verified: 2026-12-14 against Roblox/creator-docs (ParticleEmitter, Beam, Trail, Highlight).
 
 ## Contents
 1. Principles

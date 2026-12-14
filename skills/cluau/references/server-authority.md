@@ -1,6 +1,6 @@
 # Server Authority (2026) — Engine-Level Prediction & Anti-Movement-Cheat
 
-> Last verified: 2026-11-22 against Roblox/creator-docs @ a23352b (docs snapshot 2026-11-21). Re-verify with `tools/verify_api_refs.py`.
+> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
 
 Verified against `Roblox/creator-docs` (2026-11-21). Server Authority reached full release on **2026-07-09**.
 

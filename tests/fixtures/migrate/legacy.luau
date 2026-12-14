@@ -19,3 +19,15 @@ local isFriend = player:IsFriendsWith(1)
 local n = table.getn(kids)
 local body = Instance.new("BodyVelocity")
 print("wait(1) in a string stays") -- and wait(2) in a comment stays
+
+-- Datatype aliases deprecated Dec 2026
+local function aim(root: BasePart, target: BasePart, cam: Camera)
+	local gap = (target.Position - root.Position).magnitude
+	local heading = (target.Position - root.Position).unit
+	local at = root.CFrame.p
+	local height = root.Position.y + root.Size.y
+	local forward = cam.CFrame.lookVector
+	local localOffset = root.CFrame:toObjectSpace(target.CFrame):inverse()
+	local stats = { unit = "studs", p = 1 }
+	return gap, heading, at, height, forward, localOffset, stats.unit
+end

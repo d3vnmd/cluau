@@ -1,6 +1,6 @@
 # Modern Luau — Language, Types, Style
 
-> Last verified: 2026-11-22 against Roblox/creator-docs @ a23352b (docs snapshot 2026-11-21). Re-verify with `tools/verify_api_refs.py`.
+> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
 
 This is the coding standard Cluau follows. It targets current Roblox Luau (strict type checking, new type solver era). When in doubt, choose the simpler, well-established construct.
 
@@ -247,7 +247,7 @@ end
 | `buffer`, `vector` (`vector.create`, `vector.lerp`, …) | 64-bit integer type / `integer.*` (RFC rejected 2026) |
 | `math.lerp`, `math.map`, `math.isnan/isinf/isfinite`, `math.clamp/round/sign/noise` | `__gc`, `<close>`, Lua 5.4 `<const>` attribute syntax |
 | `const` bindings (`const MAX = 10`, documented 2026) | `io`, `package`, `loadfile`, `dofile`, most of `os` (only `os.time/clock/date/difftime`) |
-| `require` by instance **and** by string (`"./Sibling"`, `"../X"`, `"@self/Child"`, `"@game/..."`) — string requires **don't wait** for the module | Experimental syntax: `class`, `if local` / `while local`, export-by-value (`export x = …`) |
+| `require` by instance **and** by string (`"./Sibling"`, `"../X"`, `"@self/Child"`, `"@game/..."`) — string requires **don't wait** for the module | RFC/beta-only syntax (not in live servers yet): `class`, `if local` / `while local`, `export local|const|function` (Luau modularity beta, 2026-11) — lint CL077 |
 | Attributes: `@native` / `--!native`, `@checked`, `@[deprecated {use = "...", reason = "..."}]` | `setfenv`/`getfenv`/`loadstring` (exist but forbidden here) |
 | User-defined type functions, `read`/`write` property modifiers | |
 
