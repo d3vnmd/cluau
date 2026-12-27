@@ -60,6 +60,7 @@ After writing — **self-review gate** (mandatory, silent unless something fails
 - [ ] Every `Connect` has a lifetime (cleaned on leave/destroy/respawn) or is intentionally permanent.
 - [ ] Every yielding call that can fail (`*Async`, DataStore, HTTP, Marketplace) is in `pcall` with retry/backoff where appropriate.
 - [ ] `PlayerAdded` also iterates existing players; `PlayerRemoving` + `BindToClose` save data.
+- [ ] Rounds, timers and tutorials start when `player.Presence == Enum.PlayerPresence.Connected`, not on `PlayerAdded` (pre-roll ads).
 - [ ] Client code uses `WaitForChild` (with timeout where useful) for anything that streams or replicates.
 - [ ] UI passes the anti-slop checklist in §6.
 - [ ] `--!strict` at the top of every new script; types on public functions.
@@ -202,6 +203,7 @@ Principles:
 - **Cleanup**: tie connections to a lifetime with a Trove/Janitor-style cleaner (`templates/shared/Trove.luau`). Character connections die on `CharacterRemoving`; player connections on `PlayerRemoving`.
 - **Deferred signals**: write handlers that are correct under both Immediate and Deferred `SignalBehavior` (Deferred is forced by Server Authority). Don't assume a handler runs synchronously inside `:Fire()` or a property set.
 - **Server Authority (2026)**: for competitive movement/physics games (shooters, fighting, racing, sports) recommend `Workspace.AuthorityMode = Server` (a Studio property) with simulation in `RunService:BindToSimulation` — `references/server-authority.md`. It hardens movement only; remotes still need full validation.
+- **Join ≠ ready (Dec 2026)**: `PlayerAdded` fires when a player *starts* joining; mobile players can then watch a pre-roll video ad. Load data on `PlayerAdded`, but start rounds, timers, tutorials and matchmaking only when `Player.Presence` is `Connected` (`templates/server/PresenceGate.luau`). Never trust a client "I loaded" remote.
 - **Genre decides structure**: tower defense/hordes simulate plain tables on the server and render on clients; farming/idle/steal games use timestamps (`plantedAt + duration`) and deterministic global schedules (`floor(os.time()/period)`); round-based games replicate `Phase`/`EndsAt` once. See `references/genre-playbooks.md`.
 
 ---
@@ -307,7 +309,7 @@ Full detail: `references/data-persistence.md`. Template: `templates/server/DataS
 - Autosave every 60–180 s, save on `PlayerRemoving`, and in `game:BindToClose` save all and wait (budget ~25 s; skip waits in Studio if desired).
 - Budgets changed in July 2026 (per-experience: reads 300 + CCU×40/min, writes 300 + CCU×20/min, shared with Open Cloud; `UpdateAsync` costs a read **and** a write). Read `GetRequestBudgetForRequestType(Enum.DataStoreRequestType.StandardWrite)` instead of hard-coding. Never save per coin pickup.
 - `GetAsync` caches 4 s — verification reads after a failed write use `DataStoreGetOptions.UseCache = false`. Storage cap: 500 MB + 1 MB × lifetime users. Snapshot (Open Cloud) before schema changes.
-- Data size limit per key is 4 MB; keep it far below. Store IDs, not instances. No `Vector3`/`Color3` raw — serialize to tables/strings.
+- Data size limit per key is 4 MB; keep it far below. Store IDs, not instances. No raw `Vector3`/`CFrame`/`Color3` — `SerializationService:SerializeValue` (→ `buffer`, which DataStores store) and `DeserializeValue` in `pcall` (Dec 2026), or small tables/strings.
 - Use `OrderedDataStore` only for leaderboards (numbers), updated on a slow cadence.
 - Cross-server: `MessagingService` for broadcasts, `MemoryStoreService` (SortedMap/Queue/HashMap) for matchmaking, live leaderboards, trading locks.
 - GDPR/right-to-erasure: keys must be derivable from UserId so they can be removed.
@@ -321,6 +323,7 @@ Full detail: `references/monetization-policy.md`. Template: `templates/server/Mo
 - `MarketplaceService.ProcessReceipt` is assigned **once**, on the server, and is **idempotent**: record `PurchaseId` in the player's data, grant, save, and only then return `Enum.ProductPurchaseDecision.PurchaseGranted`. Return `NotProcessedYet` if the player left or saving failed.
 - Game passes: check with `UserOwnsGamePassAsync` (pcall, cache) on join and listen to `PromptGamePassPurchaseFinished`; the server grants perks.
 - Paid random items (loot boxes/gacha bought with Robux or Robux-bought currency): **show odds before purchase**, and check `PolicyService:GetPolicyInfoForPlayerAsync(player).ArePaidRandomItemsRestricted` — disable the feature for restricted players.
+  Paid shop refreshes and paid chains ending in a "free" random item count too; odds as percentages summing to 100% (rounding disclaimer otherwise); disclose pity changes; no zero-benefit outcomes; never a random item for watching an ad. Ad rewards go to players 13+ only (`references/monetization-policy.md` §4, §6).
 - No dark patterns: no fake countdowns, no pay-to-skip-forced-waits that you engineered to be painful, no misleading "free" buttons that prompt purchases, no targeting children with pressure copy. Price prompts only on explicit user intent.
 - Respect `PolicyService` flags (`ArePaidRandomItemsRestricted`, `IsPaidItemTradingAllowed`, `AreAdsAllowed`); gate gifting/trading with `GetUsersPriceLevelsAsync` (regional prices are 30–100% of default).
 - 2026 rules: Roblox sells developer products **outside your game** and **audits ProcessReceipt** — broken handlers get products pulled. Never grant on `PromptProductPurchaseFinished`; block purchases if data failed to load; read prices with `GetProductInfoAsync` (hard-coded prices break price optimization). Rewarded video ads grant a developer product via ProcessReceipt. Roblox Plus replaced Premium sign-ups (`PromptRobloxSubscriptionPurchase`, `Player.HasRobloxSubscription`). Odds must sum to exactly 100% in an Info/Details pop-up.
@@ -394,6 +397,7 @@ Templates (copy, then adapt names). All are `--!strict` and lint-clean; the pure
 | `templates/shared/BufferCodec.luau` | Compact binary batching + bounds-checked reader for untrusted buffers | ModuleScript in `ReplicatedStorage/Shared` |
 | `templates/server/ModerationService.luau` | Evidence log, strikes, delayed `BanAsync` waves, honeypot flagging | ModuleScript in `ServerScriptService/Services` |
 | `templates/server/TradeLogic.luau` + `TradeService.luau` | Dupe-proof trading: whitelisted bounded offers, version-tied ready, quiet period, atomic two-sided swap, crash-safe journal + load-time reconciliation (logic unit-tested) | ModuleScripts in `ServerScriptService/Services` |
+| `templates/server/PresenceGate.luau` | Join gate for pre-roll ads: `OnConnected`, `WhenReady` (Connected + character), `ConnectedPlayers`, opt-in `UseManualSpawning` |
 | `templates/server/RoundService.luau` | Lobby → Intermission → Round → Results; `Phase`/`EndsAt` attributes; death/leave/respawn handling | ModuleScript in `ServerScriptService/Services` |
 | `templates/server/LeaderboardService.luau` | Live MemoryStore board + slow OrderedDataStore persistence, batched flushes | ModuleScript in `ServerScriptService/Services` |
 | `templates/client/InputController.luau` | Input Action System: Gameplay/Menu contexts, keyboard+gamepad+touch bindings, glyphs | ModuleScript in `StarterPlayerScripts/Controllers` |

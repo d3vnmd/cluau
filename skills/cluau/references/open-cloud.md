@@ -1,6 +1,6 @@
 # Open Cloud — Automating a Roblox Game From Outside
 
-> Last verified: 2026-12-14 against Roblox/creator-docs (`cloud/auth/api-keys.md`, `cloud/guides/usage-place-publishing.md`, data-store limits).
+> Last verified: 2026-12-27 against Roblox/creator-docs (`cloud/auth/api-keys.md`, `cloud/guides/usage-place-publishing.md`, data-store limits).
 
 Open Cloud is Roblox's web API: publish places from CI, read/patch player data for support, broadcast to all servers, manage products, ban users, run Luau in a cloud server for tests. Use it for **ops and tooling**, never as a hidden channel from game clients.
 
@@ -41,6 +41,8 @@ Key hygiene:
 | Monetization ops | Create/update developer products and game passes |
 | Tests in the real engine | Luau Execution session tasks (`universe.place.luau-execution-session:*` scopes) |
 | Live config | Configs API (pairs with ConfigService in game) |
+| Re-engagement | User notifications `POST /cloud/v2/users/{userId}/notifications` (`user.user-notification:write`): send now, or **schedule** with `payload.scheduleTime` (future UTC ISO 8601, else HTTP 400); max **3 pending** per user per experience; same `message_id` to the same user within ~2 min is de-duplicated; opt-in and daily limits are re-checked at delivery. List/cancel scheduled ones and check opt-in (`user.user-notification:read`). Recipients are opted-in users 13+ |
+| Publish assets from Luau | `AssetService:CreatePlatformContentAsync(object, assetType, options)` (Dec 2026, plugins / MCP / Open Cloud Luau tasks) replaces `CreateAssetAsync` + `CreateAssetVersionAsync`: returns `Content` pinned to the new version (`rbxassetid://id&version=n`), publishes nested Editables for you, `options.UpdateTarget` adds a version (Model/Plugin/Animation, Studio only for now) |
 
 ## 3. Rate limits and 429s
 
@@ -69,9 +71,16 @@ Player data written by a session-locked DataService must not be overwritten whil
 - To fix data: only when the player is **offline and the lock is released/expired**; write through `UpdateDataStoreEntry` keeping the record shape (`{ Data, Lock }`), bump nothing else, and log the change.
 - Prefer a "grant" mechanism the game applies on next load (e.g. ProfileStore `MessageAsync`, or a support MemoryStore queue the DataService reads in a load step) over editing records directly.
 
+## 5b. Automation news (Dec 2026)
+
+- **Headless Studio** (Early Access, DevForum weekly recap Dec 14–18): Studio without a window, aimed at AI agents and automation. It is EA — don't build a team's release pipeline on it yet; keep the Assets API publish in §4 as the supported path.
+- Open Cloud added 350+ endpoints for game workflows (the OpenAPI spec in creator-docs `reference/cloud/openapi.json` gained 336 paths in December). Check it before scraping web APIs; cookie-based automation is never acceptable.
+- Memory store **hash maps** are reachable from Open Cloud (`/cloud/v2/universes/{universe}/memory-store/hash-maps/{hash-map}/items`, plus `:batchGet`) — useful for support tools that inspect live state.
+- Data store storage limit per experience: **500 MB + 1 MB × lifetime players** (Extended Services page fixed in Dec 2026 to match).
+
 ## 6. From inside a game
 
-`HttpService` can call Open Cloud with a key from the Secrets Store (`HttpService:GetSecret("name")` — server-only, URL/headers only, can be domain-restricted). Use it sparingly (e.g. a cross-experience feature); most in-game needs have native services (DataStoreService, MessagingService, MemoryStoreService) that don't spend Open Cloud quota or risk key leaks.
+`HttpService` can call Open Cloud with a key from the Secrets Store (`HttpService:GetSecret("name")` — server-only, URL/headers only, can be domain-restricted). Use it sparingly (e.g. a cross-experience feature); most in-game needs have native services (DataStoreService, MessagingService, MemoryStoreService) that don't spend Open Cloud quota or risk key leaks. The documented in-game exception is **experience notifications**: a server `Script` calls the Notifications API with `HttpService:RequestAsync` and a secret named for `apis.roblox.com` (Local Secrets for Studio), behind *Allow HTTP Requests*. Rate-limit per player, send only event-driven messages ("your crops are ready" scheduled for when they finish), and never on a timer for everyone.
 
 ## 7. Security checklist
 

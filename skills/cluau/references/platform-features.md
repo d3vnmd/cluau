@@ -1,10 +1,19 @@
 # Current Platform Features (generated)
 
-Source: Roblox `best-practices.json` (updated 2026-12-10) from `Roblox/creator-docs` @ `f1ece7cb80df667ec3578df1f85fd4581a167278 2026-12-12`,
+Source: Roblox `best-practices.json` (updated 2026-12-15) from `Roblox/creator-docs` @ `c8bbcdb645a1c1530019f35c33c5dcc8d6668d81 2026-12-26`,
 licensed CC BY 4.0 by Roblox. Regenerate with `tools/sync_deprecations.py`; do not edit by hand.
 
 Roblox publishes this feed for AI agents: each entry is the *current* way to build something and lists what it
 replaces. When a request touches one of these areas, follow the guidance here over older habits.
+
+## Player.Presence and pre-roll ads (wait for players to load) — stable (2026-12-14)
+
+Mobile players in free-to-play games can see a skippable pre-roll video ad while the game loads, so PlayerAdded fires well before they can play. Player.Presence becomes Connected once their device has loaded the game and any ad has ended; start gameplay only then.
+
+- **Use:** `Player.Presence`, `Enum.PlayerPresence.Loading`, `Enum.PlayerPresence.Connected`, `Instance:GetPropertyChangedSignal()`, `Players.CharacterAutoLoads`, `Player:LoadCharacterAsync()`
+- **Replaces:** Starting rounds, timers, or tutorials on Players.PlayerAdded; Client RemoteEvent fired on game:IsLoaded() or DataModel.Loaded; Spawn invincibility to cover loading
+- **Guidance:** On the server, start gameplay once player.Presence == Enum.PlayerPresence.Connected: check in PlayerAdded, else wait on GetPropertyChangedSignal("Presence"). Until then, keep the player in a neutral state with no invincibility. It doesn't wait for assets or streaming, so keep any PreloadAsync gate. An auto-loaded first character can come later; wait for both, or turn off CharacterAutoLoads and LoadCharacterAsync() on Connected. Have the user test with Player Emulator's Show Preroll Ad.
+- **Docs:** https://create.roblox.com/docs/reference/engine/classes/Player.md
 
 ## Avatar Joint Upgrade (AnimationConstraint joints) — stable (2026-12-01)
 

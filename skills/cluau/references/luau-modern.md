@@ -1,6 +1,6 @@
 # Modern Luau — Language, Types, Style
 
-> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
+> Last verified: 2026-12-27 against Roblox/creator-docs @ c8bbcdb (docs snapshot 2026-12-26). Re-verify with `tools/verify_api_refs.py`.
 
 This is the coding standard Cluau follows. It targets current Roblox Luau (strict type checking, new type solver era). When in doubt, choose the simpler, well-established construct.
 

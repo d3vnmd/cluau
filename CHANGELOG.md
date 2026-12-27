@@ -6,6 +6,43 @@ All notable changes to **cluau** are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-27
+
+Developer-news release: every change in Roblox/creator-docs from 2026-12-12 to 2026-12-26 (`f1ece7c..c8bbcdb`,
+168 files) was read and folded into the skill, along with the December DevForum announcements.
+
+### Added
+- **`templates/server/PresenceGate.luau`**: pre-roll video ads (rolling out from 2026-12-15) mean
+  `PlayerAdded` fires long before a mobile player can play. `OnConnected`, `WhenReady` (Connected + character),
+  `ConnectedPlayers` and opt-in `UseManualSpawning` gate gameplay on `Player.Presence`.
+- Lint **CL120** (client "I loaded" remote via `game.Loaded`/`IsLoaded`), **CL121** (rounds, timers, tutorials
+  or spawn ForceFields started on `PlayerAdded` with no Presence check), **CL122** (`DeserializeValue` without
+  `pcall`) and **CL027** (`CreateAssetAsync`/`CreateAssetVersionAsync` → `CreatePlatformContentAsync`), with
+  fixtures `unsafe_join.luau`, `unsafe_serialize.luau` and a `bad.luau` line.
+- sharp-edges CX-74–CX-78: join before load, unsafe deserialization, the new Hz60 simulation default, the paid
+  random items FAQ, ad rewards for under-13 players.
+- References: `SerializationService:SerializeValue`/`DeserializeValue` for saving datatypes (limits, failure
+  cases); paid random items FAQ (shop refreshes, paid chains, rounding, pity, zero-benefit outcomes, no random
+  ad rewards); 13+ ad-reward rules and the 4-question check; pre-roll ads; `Workspace.ReplicationFrequency` /
+  `ReplicationThroughput`; scheduled experience notifications; `CreatePlatformContentAsync` (structured errors,
+  MCP `asset:write`); account verification levels for trading; `Atmosphere.StartDistance`; audio viewport
+  visualizations and Audio Activity Monitor; Character Controller `Configuration` + `UIState`; SLIM supported and
+  excluded models and grouping advice; Team Test sessions; experiment segments; `VirtualInput` touch; Headless
+  Studio and voxel buffers as Early Access only; Open Cloud hash maps.
+- 3 evals (pre-roll round start, paid shop refresh, Mongolian CFrame save).
+
+### Changed
+- `RoundService` only counts players whose `Player.Presence` is `Connected` (a player still watching a pre-roll
+  ad was pulled into rounds and counted toward the minimum).
+- `TradeService` requires `Player:IsVerified(Enum.VerifiedLevel.Low)` (configurable, skipped in Studio) and tells
+  unverified players where to verify.
+- FTUE and analytics guidance: start onboarding and log step 1 once the player is Connected.
+- Launch workflow: join-flow test with Show Preroll Ad; paid-random-item and ad-reward compliance.
+- Regenerated `platform-features.md` and `deprecated-index.md` from the new docs; every reference re-stamped.
+
+### Fixed
+- `server-authority.md` said `BindToSimulation` defaults to Hz30; the engine reference now documents Hz60.
+
 ## [1.6.0] - 2026-12-14
 
 3D-model release: the skill now checks real model files, knows the exact numbers, and gives a Blender
@@ -279,7 +316,8 @@ big-studio practice, with ideas adapted from excaldev/ro-engineer (MIT).
 - `tools/build.py` validation and packaging; CI and tag-driven GitHub Release workflows.
 - Bilingual (Mongolian / English) README, example prompts, contributing guide.
 
-[Unreleased]: https://github.com/d3vnmd/cluau/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/d3vnmd/cluau/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/d3vnmd/cluau/releases/tag/v1.7.0
 [1.6.0]: https://github.com/d3vnmd/cluau/releases/tag/v1.6.0
 [1.5.0]: https://github.com/d3vnmd/cluau/releases/tag/v1.5.0
 [1.4.0]: https://github.com/d3vnmd/cluau/releases/tag/v1.4.0

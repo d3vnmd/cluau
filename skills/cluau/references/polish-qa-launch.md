@@ -1,6 +1,6 @@
 # Polish, QA & Launch — From "Works" to Front-Page Quality
 
-> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
+> Last verified: 2026-12-27 against Roblox/creator-docs @ c8bbcdb (docs snapshot 2026-12-26). Re-verify with `tools/verify_api_refs.py`.
 
 Engine/platform facts verified against Roblox docs (2026-11). Game-feel numbers are cross-engine heuristics (no Roblox-specific standard exists) — present them as starting points.
 
@@ -69,6 +69,10 @@ Rules: add juice **after** the core loop works; one big effect at a time; reserv
 
 **Studio:** Test → **Server & Clients** (up to 8 clients; 2–3 usually enough), network lag simulation, device emulator for layout only (memory is inaccurate there).
 
+**Join-flow test (since pre-roll ads, Dec 2026):** Player Emulator → **Show Preroll Ad**, then Play. The player stays `Enum.PlayerPresence.Loading` until the fake ad ends: rounds must not start, timers must not tick, the tutorial must not advance and nobody can damage them until they are `Connected` (`PresenceGate.luau`). Without the toggle Studio players connect almost instantly and the bug hides.
+
+**Team Test:** each collaborator can now start their own Team Test (**New Team Test**, a server named after them) or join a running one from the testing-modes dropdown; it runs the place version saved when it started, so restart after changes. `VirtualInput` (from `UserInputService:CreateVirtualInput()`) now also simulates **touch** (`SendTouch`, `ScreenInsets`) for automated mobile-UI tests.
+
 **Real devices (mandatory before launch):** at least one low-end Android phone (Roblox suggests e.g. Infinix Smart 9, Moto G05, Oppo A18), a tablet, a PC, a gamepad, ideally a console. Measure FPS, memory and load time.
 
 **Per-feature test list:** happy path · 2+ players · die/respawn mid-action · leave mid-action and rejoin · spam the remote with bad args · late join · streaming out/in · low-end phone · gamepad-only.
@@ -79,7 +83,7 @@ Rules: add juice **after** the core loop works; one big effect at a time; reserv
 
 ## 7. Experiments & analytics
 
-- **Experiments** (Creator Dashboard): in-game experiments on Configs values, 14–60 days, up to 2 variants + control; matchmaking experiments one at a time. Metrics: ARPU, session time, new-user retention, or up to 3 custom metrics.
+- **Experiments** (Creator Dashboard): in-game experiments on Configs values, 14–60 days, up to 2 variants + control; matchmaking experiments one at a time. Metrics: ARPU, session time, new-user retention, or up to 3 custom metrics. **Results → Breakdown by** (experiments started after 2026-11-20) splits each metric by age group, gender, new vs returning, payer status, engagement and more — check that a "winning" variant doesn't hurt new players. Segments with too few players show N/A; custom metrics have no segments.
 - **AnalyticsService**: `LogEconomyEvent`, `LogFunnelStepEvent`/`LogOnboardingFunnelStepEvent`, `LogProgressionEvent`, `LogCustomEvent`. Limits: 120 + 20×CCU calls/min; 10 economy resource types, 10 funnels, 100 custom event names, 3 custom fields. Log only after the action succeeded; wrap in a small service that enforces caps.
 - Targets (GameAnalytics 2025 medians): D1 10.3%, D7 1.6%, D30 0.5%; top 1% D1 22.2%.
 
@@ -89,6 +93,7 @@ Rules: add juice **after** the core loop works; one big effect at a time; reserv
 - First reward ≤ 30 s, first unlock ≤ 3 min, first "wow" ≤ 10 min.
 - Hide shop/codes/settings clutter until relevant; save tutorial progress; skip for returning players.
 - Funnel-log every step; A/B test tutorial steps and starting currency via Configs.
+- Start the FTUE when the player is **`Connected`** (`PresenceGate.WhenReady`), not on `PlayerAdded`: mobile players can watch a pre-roll ad first, and "step 1" logged during the ad shows up as false drop-off.
 
 ## 9. Launch checklist
 

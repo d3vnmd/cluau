@@ -1,6 +1,6 @@
 # Performance — Measure, Then Fix
 
-> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
+> Last verified: 2026-12-27 against Roblox/creator-docs @ c8bbcdb (docs snapshot 2026-12-26). Re-verify with `tools/verify_api_refs.py`.
 
 ## Contents
 1. Diagnosis workflow
@@ -77,6 +77,7 @@
 - Attributes and ValueObjects replicate on change — don't change them every frame.
 - Use `UnreliableRemoteEvent` for high-frequency cosmetic streams; quantize numbers (round to 0.01) to shrink payloads; consider `buffer` for compact encoding.
 - Soft budget: aim for < 50 KB/s per player sustained.
+- **Replication tuning (Dec 2026, Studio-only properties):** with `Workspace.NextGenerationReplication` on, `Workspace.ReplicationFrequency` (how often the server sends updates) and `Workspace.ReplicationThroughput` (per-player bandwidth budget) take `Enum.ReplicationMode` `Automatic` (default) / `Low` / `Medium` / `High`. The server reads them once at startup (change → next server). Under a low budget the server sends nearby and fast-moving things first and updates distant ones less often, then catches up when changes stop. Leave both on Automatic unless profiling proves a need: raise them for fast PvP or vehicles, lower them for slow-paced games on poor mobile networks. With NextGenerationReplication on, don't rely on the order of property changes vs remote events — send the state in the remote itself.
 
 ## 6. Memory
 

@@ -1,7 +1,7 @@
 {
  "source": "https://github.com/Roblox/creator-docs",
- "source_revision": "f1ece7cb80df667ec3578df1f85fd4581a167278 2026-12-12",
- "generated": "2026-12-14",
+ "source_revision": "c8bbcdb645a1c1530019f35c33c5dcc8d6668d81 2026-12-26",
+ "generated": "2026-12-27",
  "classes": [
   {
    "name": "BevelMesh",

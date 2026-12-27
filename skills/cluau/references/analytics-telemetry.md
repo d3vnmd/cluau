@@ -1,6 +1,6 @@
 # Analytics & Telemetry — Measure Before You Tune
 
-> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (production/analytics/*, docs snapshot 2026-12-12).
+> Last verified: 2026-12-27 against Roblox/creator-docs @ c8bbcdb (production/analytics/*, docs snapshot 2026-12-26).
 > Code: `templates/server/TelemetryService.luau` + `templates/shared/TelemetryLogic.luau` (Lune-tested).
 
 Big studios don't argue about whether the shop is "too expensive" — they read the funnel. Instrument the core
@@ -83,5 +83,6 @@ recurring funnel per round (Joined → Survived 60 s → Won), Custom "Round len
 - One event name per item/enemy/level → the 100-name limit is gone in a day.
 - Logging every frame/hit → throttled; batch with `value`.
 - Onboarding steps logged when the step **starts** instead of when it is completed.
+- Step 1 logged on `PlayerAdded`: mobile players watching a pre-roll ad (Dec 2026) and players who quit during loading show up as FTUE drop-off. Log "Spawned" from `PresenceGate.WhenReady` (Connected + character).
 - `endingBalance` before the change instead of after.
 - Analytics calls without `pcall` that can throw inside gameplay code.

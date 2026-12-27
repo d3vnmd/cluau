@@ -1,6 +1,6 @@
 # Studio MCP — Let Claude Inspect, Edit and Playtest Roblox Studio
 
-> Last verified: 2026-12-14 against Roblox/creator-docs `studio/mcp.md` and `studio/mcp-open-cloud.md`.
+> Last verified: 2026-12-27 against Roblox/creator-docs `studio/mcp.md` and `studio/mcp-open-cloud.md`.
 
 Roblox Studio ships a built-in MCP server. With it connected, Cluau stops *guessing* and starts *verifying*: read the real place, make the edit, playtest, read Output, and look at the screen.
 
@@ -67,6 +67,8 @@ Stage generated/inserted assets in `ServerStorage/_AssetStaging`; quarantine rej
 ## 5. Open Cloud through MCP
 
 The server adds `open_cloud_invoke` (method, endpoint, body, scopes, files). Studio manages credentials — the client never sees an API key. Permissions are saved per published game: the user decides which scopes are allowed, which local folders can be uploaded from, and whether `execute_luau` may call DataStores/MemoryStores or make HTTP requests. Group games require a group role that allows the granted actions. Treat every write scope as a "ask first" action.
+
+**Publishing assets from `execute_luau`** (Dec 2026): `AssetService:CreatePlatformContentAsync` follows the user's Open Cloud `asset:write` permission in Assistant permissions (the default Balanced preset includes it). Without it the call raises `NotAllowed` (`Reason = "Declined"`, or `"Unavailable"`). It never works in a running experience or playtest (`UnsupportedContext`). Wrap it in `pcall` and branch on the error table's `Code`: wait `RetryAfter` seconds on `RateLimited`; on `UploadFailed` retry only when `Retryable` is true, otherwise check the creator's inventory first, because the asset may already exist. Ask the user before every publish (§4).
 
 ## 6. Troubleshooting
 

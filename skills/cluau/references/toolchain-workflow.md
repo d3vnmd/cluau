@@ -1,6 +1,6 @@
 # Toolchain & Studio Workflow — How Big Teams Ship
 
-> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
+> Last verified: 2026-12-27 against Roblox/creator-docs @ c8bbcdb (docs snapshot 2026-12-26). Re-verify with `tools/verify_api_refs.py`.
 
 ## Contents
 1. Evidence levels (what a check proves)

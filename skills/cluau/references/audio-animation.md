@@ -1,6 +1,6 @@
 # Audio & Animation — Feel, Mixing, Characters
 
-> Last verified: 2026-12-14 against Roblox/creator-docs (Audio API objects, Animator, AnimationTrack, IKControl). Templates: `templates/client/AudioController.luau`.
+> Last verified: 2026-12-27 against Roblox/creator-docs (Audio API objects, Animator, AnimationTrack, IKControl). Templates: `templates/client/AudioController.luau`.
 
 ## Contents
 1. Audio API in one page
@@ -27,6 +27,8 @@ Graph model — sources → processing → outputs, connected by `Wire` (`Source
 - 3D: AudioPlayer → Wire → AudioEmitter; AudioListener → Wire → bus → output.
 - `SoundService.DefaultListenerLocation`: `Character`/`Camera` makes the engine create a listener + device output for you; set `None` when you build your own graph (AudioController) to avoid hearing 3D audio twice.
 - `Sound` is **not deprecated** and fine for simple cases; `SoundGroup` mixing is discouraged — use faders. Deprecated `Sound` members: `Pitch`, `MinDistance`, `MaxDistance`, `EmitterSize` → `PlaybackSpeed`, `RollOffMinDistance`, `RollOffMaxDistance`.
+
+**Debugging audio (Studio only):** viewport **Visualization Modes → Audio → Show sources** draws every `Sound`/`AudioEmitter` with its range (grey = silent, green = playing, yellow = near clipping, red = clipping; select one for its rolloff spheres, press F to frame it). **Window → Audio → Audio Activity Monitor** lists every playing node with live metering, including `PlayOnRemove`/`PlayLocalSound` copies — use it to find the sound that clips or the one that never stops.
 
 ## 2. Mixing rules
 
@@ -64,7 +66,7 @@ track:Stop(0.15)
 ## 5. Characters in 2026
 
 - `StarterPlayer.AvatarJointUpgrade` swaps Motor6D for **AnimationConstraint** joints (physics-aware, force-limited).
-- The **Character Controller Library** (`require("@rbx/AvatarAbilities")`) is Roblox's recommended controller for new games.
+- The **Character Controller Library** (`require("@rbx/AvatarAbilities")`) is Roblox's recommended controller for new games. Dec 2026 changes: ability definitions use **`Configuration`** (not `Config`) and callbacks read `abilityCtx.Configuration`; set `TrackUIState = true` to publish a `UIState` attribute (`AvatarAbilities.UIState.Hidden/Disabled/Normal/Active` = 0–3) that touch buttons read via `AvatarAbilities.getAbilitySyncedStateForCharacter()` + `GetAttributeChangedSignal("UIState")`; `GetUIStateOverride(managerCtx, abilityCtx, uiState)` can show cooldowns (read-only, return `uiState` unchanged otherwise). Built-in Jumping, Sprinting and Crouching already track it. Object-interaction abilities are in Studio beta.
 - Custom rigs: bones with ≤ 4 influences per vertex; root at origin (assets-pipeline.md).
 
 ## 6. Checklist

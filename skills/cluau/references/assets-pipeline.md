@@ -1,6 +1,6 @@
 # 3D Models & Asset Pipeline — Quality Models That Run on Phones
 
-> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
+> Last verified: 2026-12-27 against Roblox/creator-docs @ c8bbcdb (docs snapshot 2026-12-26). Re-verify with `tools/verify_api_refs.py`.
 
 Verified against Roblox Creator Hub docs (creator-docs, 2026-12). Use this whenever the user asks about models, meshes, Blender, textures, materials, rigs, animations, free models, the Creator Store, or AI-generated assets. **Exact limits, per-genre budgets, the step-by-step Blender recipe and the model checker are in `model-specs.md`.**
 
@@ -82,7 +82,7 @@ Formats: `.fbx`, `.gltf`, `.obj` (fbx/gltf carry hierarchy, PBR, cages, rigs, an
 - **Instancing:** identical MeshContent + identical SurfaceAppearance (or texture/material) = one draw call. **Import each kit piece once and duplicate in Studio** (importing a whole scene gives duplicates different IDs and breaks instancing). Manage kits as **Packages**.
 - **Budgets:** an average view ~100 draw calls / ~150k triangles is comfortable; stay below **1,000 draw calls and 1M triangles** on a baseline device (Shift+F2 render stats). Each ParticleEmitter is its own draw call; transparency overdraw (foliage, glass) and many shadow casters are expensive.
 - **RenderFidelity = Automatic** (Highest < 250 studs, Medium 250–500, Lowest 500+). Many `Precise` meshes = slow frames.
-- **LOD:** `Model.LevelOfDetail = SLIM` (beta; replaces StreamingMesh) for **static** models ≤ ~64 studs extent with streaming on — composite meshes cut draw calls, triangles and memory.
+- **LOD:** `Model.LevelOfDetail = SLIM` (beta; replaces StreamingMesh) for **static** models (keep each under ~64 studs across so it streams in whole) with streaming on — composite meshes cut draw calls, triangles and memory. Supported: Parts, MeshParts, Decals, TrussParts, SpecialMeshes, PartOperations, all anchored; only the root model may move (`PivotTo`/`MoveTo`); a SLIM root merges nested models and ignores their own LevelOfDetail. Excluded: anything changed at runtime, animated or physical, with a Humanoid (NPCs not yet), created at runtime, Scale 0, ParticleEmitters (they vanish when streamed out). **Group many nearby models under one SLIM root** — thousands of SLIM objects hurt performance — and skip small props nobody needs to see from afar.
 - **CollisionFidelity:** Box for small/non-interactive, Hull for simple convex, Default for concave, `PreciseConvexDecomposition` only when truly needed (most expensive), Tunable for a precision slider. Custom Box primitives for huge complex meshes. Decoration: `CanCollide/CanTouch/CanQuery = false`.
 - Shadows auto-disable below graphics quality 4; set `CastShadow = false` on small props and edge foliage.
 - Profile with **Scene Analysis** (Window → Performance Summary) and on a **real low-end Android** device (≈65% of players are on Android; ~60% of those have 2–4 GB RAM).
@@ -143,7 +143,8 @@ Limits: no generation inside `Actor`s, a ProceduralModel can't become a Package,
 - `Lighting.Technology` is superseded by **`Lighting.LightingStyle`** (Realistic / Soft) + **`PrioritizeLightingQuality`**. Retro look: Soft style + `ColorGradingEffect` Retro tonemapper.
 - Mood presets (starting points): *cozy* = warm ClockTime 16–17, soft Atmosphere haze, low contrast; *horror* = low ambient, dense Atmosphere, cold ColorCorrection, few shadow-casting lights; *sci-fi* = cool ambient, Bloom on emissives only, crisp shadows.
 - Post-processing with purpose: Blur behind menus, ColorCorrection red at low health, DepthOfField for shop focus, SunRays tied to time of day. Keep effects few on mobile.
-- Terrain: 4×4×4 voxels; heightmap/colormap import; up to 41 custom terrain materials via `Terrain:SetMaterialSlot()` (§6b).
+- Terrain: 4×4×4 voxels; heightmap/colormap import; up to 41 custom terrain materials via `Terrain:SetMaterialSlot()` (§6b). **Voxel buffers** (Terrain ReadBuffer/DrawBuffer and VoxelBuffer objects, documented only on the "Voxel buffers" page; merge operations for craters, mining, stamping) are **Early Access only**: they need an irreversible smooth-voxel upgrade and an EA build — never in a published place yet; use `Terrain:FillBall`/`FillBlock` or `WriteVoxels`/`WriteVoxelChannels` for shipped games.
+- `Atmosphere.StartDistance` (Dec 2026): studs from the camera before fog starts building — e.g. 150–300 keeps the play area crisp while the distance stays hazy. Affects only an `Atmosphere` under `Lighting`, not legacy `FogStart`.
 
 ## 9. AI-generated assets
 

@@ -448,6 +448,44 @@
         "(embed|Embed|\\.glb|суулга)"
       ],
       "must_not": []
+    },
+    {
+      "id": "preroll-round-start",
+      "kind": "trigger",
+      "lang": "en",
+      "prompt": "My round-based game starts a 10 second countdown as soon as PlayerAdded fires. Some mobile players say they spawn already dead. Fix it.",
+      "must": [
+        "Presence",
+        "Enum\\.PlayerPresence\\.Connected",
+        "(pre-?roll|ad)"
+      ],
+      "must_not": [
+        "game\\.Loaded:Wait\\(\\)[\\s\\S]{0,200}FireServer"
+      ]
+    },
+    {
+      "id": "pri-shop-refresh",
+      "kind": "trigger",
+      "lang": "en",
+      "prompt": "Add a button to my Roblox shop that rerolls the 4 shop items for 25 Robux.",
+      "must": [
+        "(odds|probabilit)",
+        "(paid random|random item)"
+      ],
+      "must_not": []
+    },
+    {
+      "id": "mn-serialize-save",
+      "kind": "trigger",
+      "lang": "mn",
+      "prompt": "Тоглогчийн барьсан байшингийн хэсгүүдийн CFrame-ийг DataStore-д хадгалах скрипт бичиж өг.",
+      "must": [
+        "(SerializeValue|SerializationService|CFrame\\.new\\(|GetComponents)",
+        "pcall"
+      ],
+      "must_not": [
+        ":SetAsync\\([^\\n]*UserId"
+      ]
     }
   ]
 }

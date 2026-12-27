@@ -1,6 +1,6 @@
 # Server Authority (2026) — Engine-Level Prediction & Anti-Movement-Cheat
 
-> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
+> Last verified: 2026-12-27 against Roblox/creator-docs @ c8bbcdb (docs snapshot 2026-12-26). Re-verify with `tools/verify_api_refs.py`.
 
 Verified against `Roblox/creator-docs` (2026-11-21). Server Authority reached full release on **2026-07-09**.
 
@@ -71,7 +71,7 @@ local function step(deltaTime: number)
 end
 
 function Dash.Start()
-	-- Default frequency is Hz30. Pass Hz60 explicitly for responsive action games.
+	-- Default frequency is Hz60 (docs, Dec 2026; it was Hz30). Pass it explicitly so the intent is visible.
 	RunService:BindToSimulation(step, Enum.StepFrequency.Hz60)
 end
 
@@ -92,7 +92,8 @@ Treat this as a shape, not a drop-in: map inputs through the Input Action System
 
 ## 6. Limits and costs (as documented / reported)
 
-- Default simulation frequency 30 Hz; set `Enum.StepFrequency.Hz60` explicitly when needed.
+- Default frequency of `BindToSimulation`, `BindToAnimation` and `BindToAnimationParallel` is now `Enum.StepFrequency.Hz60` (it was Hz30; the engine reference changed in Dec 2026). Lower it (Hz30, Hz15) for slow systems such as doors or AI ticks to save resimulation cost.
+- **Dec 2026 improvements** (DevForum "Server Authority: Improvements and What's Next"): faster resimulation means far less *injected input latency*; the **Server Authority Visualizer** now also runs in the live client (`Ctrl+Shift+F6`). Its *Input Latency* stat is the number of 240 Hz steps of input delay the engine adds to keep resimulation steps under the maximum — if it climbs, cut work inside bound functions before blaming the network. Test with emulated ping and 4+ players: community reports show delay growing with player count at high ping.
 - Predicted attributes: among an instance's first 64, names/values capped at 50 characters (community reference).
 - An Animator plays at most 8 tracks under Server Authority (community reference).
 - Resimulation can cost up to ~6.25× simulation load at 100 ms latency (Roblox deep-dive) — profile with realistic ping.

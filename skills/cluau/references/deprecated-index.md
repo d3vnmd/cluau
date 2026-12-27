@@ -1,6 +1,6 @@
 # Deprecated API Index (generated)
 
-Generated from the official Roblox docs source (`Roblox/creator-docs` @ `f1ece7cb80df667ec3578df1f85fd4581a167278 2026-12-12`, CC BY 4.0 by Roblox)
+Generated from the official Roblox docs source (`Roblox/creator-docs` @ `c8bbcdb645a1c1530019f35c33c5dcc8d6668d81 2026-12-26`, CC BY 4.0 by Roblox)
 by `tools/sync_deprecations.py`.
 Do not edit by hand — re-run the tool. Hand-written migration advice lives in `deprecated-apis.md`.
 

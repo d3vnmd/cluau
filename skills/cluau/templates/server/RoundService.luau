@@ -15,6 +15,9 @@
 
 	Edge cases handled (sharp-edges CX-41..CX-44):
 	  • Players joining mid-round spectate; only participants can win.
+	  • Only players whose device has finished loading count (Player.Presence == Connected): a mobile
+	    player still watching a pre-roll ad already has an auto-loaded character, but must not be pulled
+	    into a round or counted toward MIN_PLAYERS (see PresenceGate.luau).
 	  • Leaving or dying removes a participant; the round ends early when ≤ 1 (or 0) remain.
 	  • Not enough players during intermission → back to Lobby (no empty rounds).
 	  • All round connections live in one cleanup list and are disconnected when the round ends,
@@ -86,7 +89,8 @@ local function eligiblePlayers(): { Player }
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
-		if DataService.IsActive(player) and humanoid and humanoid.Health > 0 then
+		-- Presence: PlayerAdded fires before the device has loaded (and before any pre-roll ad ends).
+		if player.Presence == Enum.PlayerPresence.Connected and DataService.IsActive(player) and humanoid and humanoid.Health > 0 then
 			table.insert(list, player)
 		end
 	end

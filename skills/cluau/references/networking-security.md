@@ -1,6 +1,6 @@
 # Networking & Security — Server-Authoritative by Default
 
-> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
+> Last verified: 2026-12-27 against Roblox/creator-docs @ c8bbcdb (docs snapshot 2026-12-26). Re-verify with `tools/verify_api_refs.py`.
 
 ## Contents
 1. Threat model
@@ -106,6 +106,8 @@ Rate limiting is a floor, not the logic. A weapon still needs a server-side cool
 ### Trading
 - Server-held trade session: both offers stored server-side, both must confirm after the last change, re-validate inventories at execute time, execute atomically in one function, log the trade, save both profiles. Add a short confirm delay after any change to stop last-second swaps.
 
+- Gate trading on account verification: `player:IsVerified(Enum.VerifiedLevel.Low)` deters alt accounts (Roblox's suggestion for trading); `Enum.VerifiedLevel.High` for ranked queues and other high-stakes features (a player who meets High also meets Low). No argument = Low. Always `false` in Studio, so test in a live server. When someone fails the check, say the feature needs a verified account and that they can verify in **Settings > Account Info** — don't promise that a phone number or any one method unlocks it.
+
 ### Admin commands
 - Whitelist of UserIds or group roles via `GroupService:GetRolesInGroupAsync(player.UserId, groupId)` (pcall, cache per session; identify roles by `Id`, not name) checked **on the server** on every command. Use `TextChatCommand` for chat commands.
 
@@ -119,6 +121,7 @@ Rate limiting is a floor, not the logic. A weapon still needs a server-side cool
 
 ### Binary networking
 - Libraries such as Zap/Blink/ByteNet encode to `buffer`. When decoding **client** buffers: check `buffer.len` before every read, cap any length prefix, reject NaN/inf after decoding, and add your own rate limits (some libraries have none).
+- `SerializationService:DeserializeValue()` on a **client** buffer: cap `buffer.len` first (it accepts up to 4 MiB of strings and 250,000 entries — a cheap way to stall a server), call it in `pcall` (it throws on malformed bytes; lint CL122), then validate the result like any remote argument: it can be any supported type, any shape, and contain NaN. Prefer `BufferCodec`/Zap schemas for remotes; use SerializeValue for storage.
 
 ## 6. Movement & physics sanity checks
 

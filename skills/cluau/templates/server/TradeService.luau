@@ -14,7 +14,8 @@
 	  • Execution re-validates BOTH inventories at execution time and mutates both inside one
 	    synchronous block (nested DataService.Update) — no yields between check and mutate.
 	  • One session per player; a per-session `executing` flag stops double execution.
-	  • Leaving, data loss or policy restrictions cancel the trade.
+	  • Leaving, data loss or policy restrictions cancel the trade; trading also needs a verified account
+	    (Player:IsVerified(Enum.VerifiedLevel.Low) — set REQUIRED_VERIFICATION = nil to turn it off).
 
 	Crash safety (two profiles = two DataStore keys that can't be written atomically):
 	  1. Before applying, the trade is written to a journal (TradeJournal_v1: "Trade_<id>" + a per-user index).
@@ -31,6 +32,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -47,6 +49,10 @@ local INVITE_TTL_SECONDS = 30
 local SAVE_EQUIP_SLOT = "Cosmetic"
 local TRADE_COOLDOWN_SECONDS = 15 -- per player, after a completed trade (also caps DataStore writes)
 local USER_INDEX_LENGTH = 20
+-- Player:IsVerified levels: Low deters alt accounts (Roblox's suggestion for trading); High is for ranked or
+-- other high-stakes features. nil turns the check off. IsVerified is always false in Studio, so Studio skips it.
+local REQUIRED_VERIFICATION: Enum.VerifiedLevel? = Enum.VerifiedLevel.Low
+local VERIFY_HINT = "Trading needs a verified account. You can verify in Settings > Account Info on Roblox."
 
 -- Written synchronously before each trade (nothing buffered), so no BindToClose flush is needed.
 local journal = DataStoreService:GetDataStore("TradeJournal_v1") -- cluau-ignore CL117
@@ -64,6 +70,7 @@ local sessionsByUser: { [number]: TradeLogic.Session } = {}
 local invites: { [number]: { [number]: number } } = {} -- targetUserId -> fromUserId -> expiresAt (os.clock)
 local executing: { [string]: boolean } = {}
 local tradingAllowed: { [Player]: boolean } = {}
+local verified: { [Player]: boolean } = {}
 local lastTradeAt: { [number]: number } = {} -- userId -> os.clock() of last completed trade
 
 local TradeService = {}
@@ -118,7 +125,7 @@ end
 local function canTrade(player: Player): boolean
 	local last = lastTradeAt[player.UserId]
 	local coolingDown = last ~= nil and os.clock() - last < TRADE_COOLDOWN_SECONDS
-	return tradingAllowed[player] == true and DataService.IsActive(player) and not coolingDown
+	return tradingAllowed[player] == true and verified[player] == true and DataService.IsActive(player) and not coolingDown
 end
 
 -- Phase 1: journal the trade BEFORE any inventory changes. Returns false if any write failed.
@@ -264,6 +271,10 @@ local function onRequest(player: Player, targetUserId: unknown)
 	if target == nil or target == player then
 		return
 	end
+	if verified[player] == false then
+		notify(player, "error", VERIFY_HINT) -- say where to verify; don't promise a specific method works
+		return
+	end
 	if not canTrade(player) or not canTrade(target) then
 		notify(player, "error", "Trading isn't available for one of you right now.")
 		return
@@ -358,7 +369,18 @@ local function onCancel(player: Player)
 	end
 end
 
+local function loadVerification(player: Player)
+	local level = REQUIRED_VERIFICATION
+	if level == nil or RunService:IsStudio() then
+		verified[player] = true
+		return
+	end
+	local ok, result = pcall(player.IsVerified, player, level)
+	verified[player] = ok and result == true
+end
+
 local function loadPolicy(player: Player)
+	loadVerification(player)
 	-- Conservative: if the policy can't be read, trading stays disabled for this player.
 	local ok, info = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
 	if ok and typeof(info) == "table" and player.Parent == Players then
@@ -389,6 +411,7 @@ function TradeService.Start()
 		end
 		invites[player.UserId] = nil
 		tradingAllowed[player] = nil
+		verified[player] = nil
 	end)
 end
 

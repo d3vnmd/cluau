@@ -1,6 +1,6 @@
 # Data Persistence — Never Lose, Never Duplicate
 
-> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
+> Last verified: 2026-12-27 against Roblox/creator-docs @ c8bbcdb (docs snapshot 2026-12-26). Re-verify with `tools/verify_api_refs.py`.
 
 ## Contents
 1. Decision: ProfileStore vs custom
@@ -101,7 +101,7 @@ local TEMPLATE = table.freeze({
 ```
 
 - Keep it JSON-compatible: strings, numbers, booleans, arrays, string-keyed dictionaries. **No mixed tables** (array + dict in one), no number keys stored as sparse arrays (they get serialized weirdly) — use string keys (`tostring(id)`).
-- No Instances, Vector3, CFrame, Color3 — serialize (`{x, y, z}` or hex strings).
+- No Instances in saved data. For Roblox datatypes (Vector3, CFrame, Color3, UDim2, EnumItem, NumberSequence, Font…) use **`SerializationService:SerializeValue(value)`** (Dec 2026, any script, doesn't yield) → a `buffer` that DataStores store natively and that later engine versions can still read; `SerializationService:DeserializeValue(buf)` turns it back (always in `pcall`: it throws on empty, truncated, corrupt or oversized buffers). Limits: 100 nesting levels, 250,000 table entries, 4 MiB of strings/buffers per value; errors on `nil`, Instances, functions, cycles, `DateTime`, `Content`, `Enum`. Mixed tables keep only their array part, arrays with `nil` gaps lose entries, non-string keys become strings, metatables are dropped — the same shape rules as below. Keep **numbers players see** (coins, levels, versions) as plain JSON fields so they stay readable in the Data Stores Manager and Open Cloud; serialize only blobs such as a build plot (`{ [string]: CFrame }`) or a cosmetic loadout. Hand-rolled `{x, y, z}` tables are still fine for a few values.
 - `Version` + ordered migration functions `MIGRATIONS[n](data)` that upgrade n → n+1.
 - Reconcile: deep-fill missing keys from template; never overwrite existing keys.
 - Cap unbounded growth (receipts history: keep last ~100 / last 30 days; logs not in player data).

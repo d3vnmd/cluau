@@ -104,6 +104,8 @@ RULES: list[Rule] = [
     R("CL026", "warn", "strings", r"(?:IsA|FindFirstChildOfClass|FindFirstChildWhichIsA|FindFirstAncestorOfClass|GetDescendantsOfClass)\s*\(\s*[\"']Motor6D[\"']\s*\)"
       r"|(?i:\b(?:\w*_)?(?:neck|waist|(?:left|right)?(?:shoulder|hip|elbow|knee|wrist|ankle)|root(?:joint)?)(?:joint|motor)?\b)\s*\.\s*C[01]\s*=(?!=)",
       "R15 avatars use AnimationConstraint joints from 2027-02-18 (Avatar Joint Upgrade): Motor6D lookups find nothing and writing C0/C1 errors. Find joints by name, pose via `joint.Transform` in a client `PreSimulation` handler, `IKControl` for look-at, `CharacterBreakJointsOnDeath = false` for ragdolls. R6/custom Motor6D rigs are unaffected (`-- cluau-ignore CL026`)."),
+    R("CL027", "info", "code", r":\s*CreateAsset(?:Version)?Async\s*\(",
+      "Superseded (Dec 2026): `AssetService:CreatePlatformContentAsync(object, assetType, options)` returns `Content` pinned to the new version, publishes nested Editables, and raises structured errors (branch on `Code`; don't retry `UploadFailed` when `Retryable` is false). Keep `CreateAssetVersionAsync` only for new versions from Open Cloud Luau tasks, where `UpdateTarget` isn't supported yet."),
     R("CL030", "error", "code", r"\b\w*[Hh]umanoid\w*\s*:\s*LoadAnimation\s*\(", "`Humanoid:LoadAnimation` is deprecated — use the `Animator` inside the Humanoid."),
     R("CL031", "error", "code", r"\b\w*[Cc]ontroller\w*\s*:\s*LoadAnimation\s*\(", "`AnimationController:LoadAnimation` is deprecated — use its `Animator`."),
     # ── input ─────────────────────────────────────────────────────────────────
@@ -187,6 +189,18 @@ FILE_RULES: list[FileRule] = [
        "Player text is filtered but never rate-limited — every player-editable surface (sign, pet name, board) needs a server-side limit of one submission per player per 60 s, or Roblox limits all text in the game (see PlayerTextService.luau)."),
     FR("CL116", "warn", "code", r"PlayerAdded\s*:\s*Connect\b", r"\bGetPlayers\s*\(",
        "`PlayerAdded` connected without also looping `Players:GetPlayers()` — players who joined before this ran are skipped."),
+    FR("CL120", "warn", "code", r"\bgame\s*(?:\.\s*Loaded\b|:\s*IsLoaded\s*\()", r"(?!)",
+       "Client tells the server it has loaded — that fires before a pre-roll ad ends, and exploiters can fake it. "
+       "On the server, wait for `player.Presence == Enum.PlayerPresence.Connected` (see PresenceGate.luau).",
+       when=r"FireServer\s*\(|InvokeServer\s*\("),
+    FR("CL121", "info", "code", r"PlayerAdded\s*:\s*Connect\b", r"\bPresence\b|\bPresenceGate\b",
+       "Gameplay starts on `PlayerAdded`, which fires before the player's device has loaded (mobile players may "
+       "still be watching a pre-roll ad). Start rounds, timers and tutorials when `Player.Presence` is "
+       "`Connected` (PresenceGate.OnConnected/WhenReady); no spawn invincibility to cover loading.",
+       when=r"(?i)\b(?:start|begin)_?(?:round|match|game|timer|countdown)\w*\s*\(|\bintermission\w*\s*\(|\btutorial\w*\s*\(|[\"']ForceField[\"']"),
+    FR("CL122", "warn", "code", r":\s*DeserializeValue\s*\(", r"\b(?:pcall|xpcall)\b",
+       "`SerializationService:DeserializeValue` throws on empty, truncated or corrupt buffers — call it in `pcall`, "
+       "cap `buffer.len` for client data, and validate the decoded value's type and shape."),
     FR("CL117", "warn", "code", r":\s*GetDataStore\s*\(", r"\bBindToClose\b",
        "DataStore used without `game:BindToClose` — progress since the last autosave is lost on shutdown."),
     FR("CL097", "warn", "code", r"\bColor3\s*\.\s*(?:fromRGB|fromHex|fromHSV|new)\s*\(",

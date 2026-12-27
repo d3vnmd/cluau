@@ -1,6 +1,6 @@
 # Sharp Edges — The Bugs That Ship
 
-> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
+> Last verified: 2026-12-27 against Roblox/creator-docs @ c8bbcdb (docs snapshot 2026-12-26). Re-verify with `tools/verify_api_refs.py`.
 
 A severity-ranked catalog of the mistakes that actually reach live Roblox games (and that AI assistants make most). Use it two ways: **before writing** a system, scan the rows for its area; **when reviewing** code, cite the ID in each finding. Grow this file from real incidents. (Format inspired by excaldev/ro-engineer's SE catalog, MIT.)
 
@@ -82,6 +82,11 @@ Severity: **CRITICAL** = data loss, duplication, money, or full exploit · **HIG
 | CX-71 | MEDIUM | Monetization | Shop shows wrong/no product after 2027-01-21 | Code reads `ProductId` from `GetProductInfoAsync` for game passes/assets (no longer returned) | Key passes by their pass id; `ProductId` stays valid for developer products and in `ProcessReceipt` receipts | — |
 | CX-72 | MEDIUM | Lifecycle | Memory grows every respawn — or, with the setting on, code after a yield in `PlayerRemoving` finds a destroyed `Player` | `Workspace.PlayerCharacterDestroyBehavior`: when **off**, old characters are only unparented, so `Destroying` never fires and connections on them leak; when **on**, the engine `Destroy()`s old characters and the leaving `Player` | Never rely on either: clean per-character state on `player.CharacterRemoving` (`Trove:AttachToCharacter`), key tables by `UserId`, capture data before yielding | — |
 | CX-73 | MEDIUM | Lint/tooling | Code full of `.magnitude`, `cf.p`, `:lerp` passes review but is flagged deprecated (2026-12) | Lowercase datatype aliases copied from old tutorials | `.Magnitude`, `.Position`, `:Lerp` — `migrate_legacy.py` fixes them | CL024/CL025 |
+| CX-74 | HIGH | Lifecycle | Mobile players lose the first round, die in a lobby fight or "skip" the tutorial before they see the game (2026-12, pre-roll ads) | Rounds, timers, tutorials or rosters start on `PlayerAdded`, or a client "I loaded" remote (`game.Loaded`) is trusted; spawn ForceFields hide the gap | Start gameplay when `player.Presence == Enum.PlayerPresence.Connected` (`PresenceGate.OnConnected/WhenReady/ConnectedPlayers`); test with Player Emulator → Show Preroll Ad | CL120, CL121 |
+| CX-75 | HIGH | Data | Player data fails to load, or a remote handler errors on every call | `SerializationService:DeserializeValue` on a stored or client buffer without `pcall` (it throws on truncated or corrupt bytes), or an uncapped client buffer (up to 4 MiB / 250k entries) | `pcall`, cap `buffer.len`, validate the decoded type and shape; plain JSON fields for numbers you need to inspect | CL122 |
+| CX-76 | MEDIUM | Server Authority | Resimulation cost doubles after an engine update; slow systems eat the frame | `BindToSimulation`/`BindToAnimation` called without a frequency relied on the old Hz30 default (now Hz60) | Always pass `Enum.StepFrequency` explicitly: Hz60 for movement and combat, Hz30/Hz15 for doors, AI and timers | — |
+| CX-77 | HIGH | Monetization | Game flagged under the paid random items policy | Paid shop refresh, a "free" random item at the end of a paid chain, rounded odds that don't add to 100% with no disclaimer, undisclosed pity changes, outcomes with zero benefit (skin for an unowned weapon) | Treat all of these as paid random items: show pool and odds before purchase, update odds before each pity-changing purchase, every outcome must be usable | — |
+| CX-78 | HIGH | Ads | Ad integration content removed or the game suspended | Free rewards with lasting value for interacting with an ad given to players under 13, or a random item as a video-ad reward | Separate "Rewarded campaign 13+" campaign with the rewards box checked; check eligibility at interaction time; under-13 version without the reward | — |
 
 ## How to spot them fast (review heuristics)
 
@@ -90,7 +95,7 @@ Severity: **CRITICAL** = data loss, duplication, money, or full exploit · **HIG
 - Look for state stored on the client (`LocalScript` tables of coins, cooldowns, offers) that the server later trusts.
 - For every `Connect`, ask "what disconnects this?" (CX-13, CX-42, CX-45, CX-47).
 - For every value read from `workspace` on the client, ask "what if it hasn't streamed in?" (CX-48).
-- Run `scripts/luau_lint.py` — rules CL060, CL073, CL110–CL118 flag many of these automatically.
+- Run `scripts/luau_lint.py` — rules CL060, CL073, CL110–CL122 flag many of these automatically.
 
 ## Review output format (use for every code review)
 

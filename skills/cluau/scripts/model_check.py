@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable
 
 # --------------------------------------------------------------------------------------
-# Roblox limits (Creator Docs, verified 2026-12-14 @ creator-docs f1ece7c)
+# Roblox limits (Creator Docs, verified 2026-12-27 @ creator-docs c8bbcdb)
 # --------------------------------------------------------------------------------------
 LIMITS = {
     "mesh_triangles": 20_000,  # art/modeling/specifications.md: per mesh

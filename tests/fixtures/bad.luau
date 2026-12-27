@@ -69,6 +69,7 @@ while local line = nextLine() do end -- expect CL077
 
 local hip = character:FindFirstChildOfClass("Motor6D") -- expect CL026
 torso.Neck.C0 = CFrame.new() -- expect CL026
+local assetId = game:GetService("AssetService"):CreateAssetAsync(model, Enum.AssetType.Model, {}) -- expect CL027
 
 -- These must NOT be flagged (strings/comments): "wait(1)", 'spawn()', [[ tick() ]]
 local ok = "task.wait() is fine"

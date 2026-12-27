@@ -1,6 +1,6 @@
 # Model Specs, Budgets & the Blender → Studio Recipe
 
-> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Scale and export
+> Last verified: 2026-12-27 against Roblox/creator-docs @ c8bbcdb (docs snapshot 2026-12-26). Scale and export
 > behaviour was checked by exporting with Blender 5.3.1 and measuring the files with `scripts/model_check.py`.
 
 Use this file when the user is making, exporting, importing or reviewing a 3D model. `assets-pipeline.md` covers

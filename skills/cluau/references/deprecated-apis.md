@@ -1,10 +1,10 @@
 # Deprecated & Legacy APIs → Modern Replacements
 
-> Last verified: 2026-12-14 against Roblox/creator-docs @ f1ece7c (docs snapshot 2026-12-12). Re-verify with `tools/verify_api_refs.py`.
+> Last verified: 2026-12-27 against Roblox/creator-docs @ c8bbcdb (docs snapshot 2026-12-26). Re-verify with `tools/verify_api_refs.py`.
 
 Cluau never emits the "Avoid" column in new code. When reviewing user code that contains them, point them out and migrate. The `scripts/luau_lint.py` linter detects these automatically (hand rules CL0xx + rules CL2xx generated from the official docs).
 
-**Verified against `Roblox/creator-docs` @ 2026-12-12.** This file is the hand-written migration guide; the complete machine-generated list is `deprecated-index.md`, and the official "use this now" feed is `platform-features.md`.
+**Verified against `Roblox/creator-docs` @ 2026-12-26 (c8bbcdb).** This file is the hand-written migration guide; the complete machine-generated list is `deprecated-index.md`, and the official "use this now" feed is `platform-features.md`.
 
 ## NOT deprecated — do not "fix" these
 
@@ -116,6 +116,7 @@ Constraint movers need an `Attachment` in the part. Remember `RelativeTo` (World
 | `player:LoadCharacter()` (and on the client at all) | Server `player:LoadCharacterAsync()` |
 | `Humanoid:PlayEmote` | `Humanoid:PlayEmoteAsync` |
 | `Players:CreateHumanoidModelFromDescription/FromUserId`, `GetHumanoidDescriptionFromUserId/FromOutfitId` | The `…Async` versions |
+| `AssetService:CreateAssetAsync` / `CreateAssetVersionAsync` (plugins, MCP) | `AssetService:CreatePlatformContentAsync(object, assetType, { Name = …, UpdateTarget = content? })` → `Content` pinned to the version; structured errors (`Code`, `RetryAfter`, `Retryable`). Open Cloud Luau tasks still use `CreateAssetVersionAsync` for new versions (lint CL027) |
 | `KeyframeReached` for gameplay events | Animation markers + `AnimationTrack:GetMarkerReachedSignal(name)` |
 | New characters built on Motor6D only | `StarterPlayer.AvatarJointUpgrade` (AnimationConstraints) + Character Controller Library (`require("@rbx/AvatarAbilities")`) |
 | `char:FindFirstChildOfClass("Motor6D")`, `joint:IsA("Motor6D")` on R15 avatars | Find joints by **name** (`torso:FindFirstChild("Waist")`) and accept either class — from **2027-02-18 every R15 avatar spawns with `AnimationConstraint` + `BallSocketConstraint` joints** (no opt-out) |
