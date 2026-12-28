@@ -32,12 +32,32 @@ Modern strict Luau · Exploit-proof networking · Session-locked DataStores · F
 |---|---|
 | `SKILL.md` | Гол "prompt": ажиллах дараалал, заавал хийх өөрийгөө шалгах жагсаалт, архитектур, аюулгүй байдал, UI зарчим, өгөгдөл, монетизаци, гүйцэтгэл |
 | `references/` | 30 гүнзгий гарын авлага (шинэ: **3D загварын хэмжээ, төсөв, Blender жор**, analytics/telemetry, UI дэлгэцийн 10 жор): modern Luau, deprecated API (албан ёсны docs-оос автоматаар үүсгэсэн 616 API), архитектур, **тоглоомын 14 төрлийн playbook**, Server Authority, аюулгүй байдал, DataStore, UI design system, гүйцэтгэлийн хатуу төсөв, монетизаци ба 2026 оны бодлого, **3D загвар/Blender/asset pipeline**, **polish, QA, launch**, sharp-edges (78 алдаа), toolchain, монгол нэр томьёо |
-| `templates/` | 32 бэлэн Luau модуль (шинэ: **`PresenceGate`** — pre-roll зар дуусаагүй тоглогчийг тоглолтод оруулахгүй; `PlayerTextService`, `TelemetryService`) (`Restock`, `LiveOpsService`, `NpcService`, `AudioController` шинээр орсон): bootstrap, `Net`, `Guard`, `RateLimiter`, `Trove`, `Config`, `BufferCodec`, session-lock-той `DataService`, давхардалгүй `MonetizationService`, `ShopService`, `ModerationService`, **`TradeLogic`/`TradeService` (dupe-гүй солилцоо)**, **`RoundService`**, **`LeaderboardService`**, **`InputController` (Input Action System)**, `MovementService`, `Theme` (+ **7 дизайн preset**), `Components` (spring хөдөлгөөнтэй товч), `Spring`, `UIController` |
-| `scripts/luau_lint.py` | 69 гар дүрэм (шинэ: `PlayerAdded` дээр round эхлүүлэх, `DeserializeValue`-г pcall-гүй дуудах; хуучирсан `.magnitude`/`cf.p`/`:lerp`, R15 `Motor6D`, хурд хязгааргүй текст) (аюулгүй байдлын CL110–CL122 орсон) + **Roblox-ийн албан ёсны docs-оос үүсгэсэн 391 deprecated нэр**. Зөв Luau-г (`math.pow`, `unpack`) буруу гэж тэмдэглэдэггүй |
+| `templates/` | 33 бэлэн Luau модуль (шинэ: **`Format`** — тоог зөв товчилно; **`PresenceGate`** — pre-roll зар дуусаагүй тоглогчийг тоглолтод оруулахгүй; `PlayerTextService`, `TelemetryService`) (`Restock`, `LiveOpsService`, `NpcService`, `AudioController` шинээр орсон): bootstrap, `Net`, `Guard`, `RateLimiter`, `Trove`, `Config`, `BufferCodec`, session-lock-той `DataService`, давхардалгүй `MonetizationService`, `ShopService`, `ModerationService`, **`TradeLogic`/`TradeService` (dupe-гүй солилцоо)**, **`RoundService`**, **`LeaderboardService`**, **`InputController` (Input Action System)**, `MovementService`, `Theme` (+ **7 дизайн preset**), `Components` (spring хөдөлгөөнтэй товч), `Spring`, `UIController` |
+| `scripts/luau_lint.py` | 71 гар дүрэм (шинэ: `TouchEnabled`-ээр төхөөрөмж таах, хуучирсан `AudioPlayer.AssetId`, `PlayerAdded` дээр round эхлүүлэх, `DeserializeValue`-г pcall-гүй дуудах; хуучирсан `.magnitude`/`cf.p`/`:lerp`, R15 `Motor6D`, хурд хязгааргүй текст) (аюулгүй байдлын CL110–CL122 орсон) + **Roblox-ийн албан ёсны docs-оос үүсгэсэн 391 deprecated нэр**. Зөв Luau-г (`math.pow`, `unpack`) буруу гэж тэмдэглэдэггүй |
 | `scripts/model_check.py` | **3D загвар шалгагч:** `.fbx`/`.gltf`/`.glb`/`.obj` файлыг уншиж triangle, UV, материал, n-gon, нүх, ясны жин, texture, хэмжээг (stud-ээр) Roblox-ийн хязгаар болон төрөл тус бүрийн төсөвтэй харьцуулна |
 | `scripts/blender_export.py` | Blender дотор ажиллана: экспортоос өмнө шалгаад, Roblox-ийн албан ёсны тохиргоогоор экспортлоод, `model_check.py`-р дахин шалгана |
 | `scripts/scaffold.py` | Rojo төсөл үүсгэгч (Selene, StyLua, Rokit, `.luaurc`) |
 | `scripts/style_tile.py` | **Style tile:** өнгө, фонт, товчны бүх төлөв, HUD/дэлгүүрийн жишээг HTML-ээр зурж, код бичихээс өмнө харуулна |
+
+### 1.8 хувилбарт юу шинэ вэ? — Алдаа бүрийг хайж олсон
+
+UI, 3D загварын хэрэгсэл, сул байсан гарын авлагуудыг мөр бүрээр нь шалгаж, fuzz хийж (1,500 эвдэрсэн файл), Luau-г
+strict горимоор type-check хийж, Blender 5.3.1 дээр жинхэнэ экспорт хийж туршсан.
+
+- **Загвар шалгагч гацдаг, унадаг байсан:** тасарсан ASCII FBX дээр мөнхөд гацдаг, эвдэрсэн binary FBX санах ойг
+  дүүргэж унадаг байсан. Одоо эвдэрсэн файл бүрт ойлгомжтой хариу өгнө. 10 шинэ тест — бүгд 1.7.0 дээр унадгийг
+  шалгасан. glTF-ийн `my%20mesh.bin` гэх мэт нэрийг "олдсонгүй" гэдэг байсныг зассан.
+- **UI-ийн алдаа:** 999,999 → "1000K" гэж харуулдаг байсан (одоо "1.0M"); утсан дээр дэлгүүрийн товч ~27 px болж
+  жижигэрдэг байсан (одоо хэзээ ч 44 px-ээс жижиг болохгүй, доошоо гүйлгэнэ); самбарын хоосон хэсэгт дарахад
+  цонх хаагддаг байсан; Escape товч Roblox-ийн цэсийнх; дэлгүүр нээлттэй үед тоглоомын товчнууд ажилладаг, гүйлт
+  зогсохгүй байсан — бүгдийг зассан. Төхөөрөмжийг `PreferredInput`-ээр танина.
+- **Өнгөний контраст:** rarity-ийн нэр уншигдахааргүй байсан (2.17:1). Одоо preset бүр уншигдах `RarityText`
+  өнгө үүсгэнэ (≥ 4.6:1), шалгагч илүү олон хослолыг шалгана.
+- **Бүх 33 Luau загварыг strict type-check хийсэн:** 23 анхааруулгаас 0 болсон; CI-д шинэ шалгалт нэмсэн.
+- **Сул хэсгүүдийг бүрэн болгосон:** 2D тоглоом (шинэ docs), машины ownership, pathfinding-ийн хязгаар
+  (3,000 stud), NPC-ийн мэдрэхүй, VFX-ийн pool модуль, post-processing, аудио, notification (13+, өдөрт 1),
+  урилга/referral. Workflow бүр "Хэзээ дууссан бэ" шалгууртай боллоо.
+- **VFX-ийн буруу зөвлөгөөг зассан:** унтраасан `Highlight` ч 255 слотын нэгийг эзэлдэг тул устгах хэрэгтэй.
 
 ### 1.7 хувилбарт юу шинэ вэ? — Roblox-ийн 12-р сарын мэдээг бүрэн шалгасан
 
@@ -190,15 +210,15 @@ cluau/
 │   │   ├── game-design.md         loops per genre, progression math, economy, FTUE
 │   │   ├── debugging-testing.md   error → cause → fix table, test checklists
 │   │   └── mongolian-glossary.md  consistent Mongolian terminology
-│   ├── templates/             32 production Luau modules + design-doc templates (lint-clean; pure ones unit-tested)
+│   ├── templates/             33 production Luau modules + design-doc templates (lint-clean; pure ones unit-tested)
 │   │   ├── server/            Main.server, DataService, MonetizationService, ShopService, ModerationService,
 │   │   │                      TradeLogic + TradeService, RoundService, LeaderboardService, MovementService,
 │   │   │                      PlayerTextService, TelemetryService
 │   │   ├── client/            Main.client, UIController, InputController
-│   │   ├── shared/            Net, Guard, RateLimiter, Trove, Config, BufferCodec, Restock, Spring, TextRules, TelemetryLogic
+│   │   ├── shared/            Net, Guard, RateLimiter, Trove, Config, BufferCodec, Restock, Spring, TextRules, TelemetryLogic, Format
 │   │   └── ui/                Theme (tokens from a preset), ThemePresets (generated), Components (stateful, sprung)
 │   ├── scripts/
-│   │   ├── luau_lint.py       69 hand rules (security CL110–CL122, join gating CL120–CL121, asset publish CL027, UI tokens CL097–CL098, datatype aliases CL024–CL025, R15 joints CL026) + 391 generated deprecated names
+│   │   ├── luau_lint.py       71 hand rules (security CL110–CL122, join gating CL120–CL121, asset publish CL027, input CL028, audio CL029, UI tokens CL097–CL098, datatype aliases CL024–CL025, R15 joints CL026) + 391 generated deprecated names
 │   │   ├── data/              deprecated_apis.json (generated)
 │   │   ├── scaffold.py        Rojo project generator
 │   │   ├── migrate_legacy.py  safe automatic modernization of legacy Luau
@@ -212,15 +232,16 @@ cluau/
 │       └── themes/            7 design presets (JSON source of truth)
 ├── skills/cluau/workflows/    11 step-by-step playbooks (new game, debug, migrate, audits, UI, launch, 3D assets)
 ├── agents/cluau-reviewer.md   independent adversarial reviewer (Claude Code plugin agent)
-├── evals/cases.json           36 Mongolian/English behavioral evals
+├── evals/cases.json           39 Mongolian/English behavioral evals
 ├── tests/
-│   ├── luau/                  Lune specs for pure templates + compile check of every template (118 tests)
+│   ├── luau/                  Lune specs for pure templates + compile check of every template (128 tests)
 │   ├── fixtures/              good/bad/security fixtures for the linter; Blender-exported models
 │   └── test_*.py              linter, eval-grader tests
 ├── tools/
 │   ├── build.py               validate + package release zips
 │   ├── build_themes.py        validate presets (contrast, fonts) → generate ThemePresets.luau
 │   ├── sync_deprecations.py   regenerate deprecation data from Roblox/creator-docs
+│   ├── typecheck.py           luau-lsp strict type check of every template (generated sourcemap)
 │   └── verify_api_refs.py     every Class:Member in the skill must exist in the docs
 └── .github/workflows/         CI (tests, skill check, Luau syntax, docs verify), weekly docs drift, releases
 ```

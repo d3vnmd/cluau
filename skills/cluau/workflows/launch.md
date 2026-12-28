@@ -1,7 +1,8 @@
 # Workflow: launch or big update
 
 1. **Quality gates:** lint 0 errors, audit_project table reviewed, independent review on money/data paths, unit
-   tests (pure modules) green.
+   tests (pure modules) green, strict type check clean if the project uses Rojo (`luau-lsp analyze` with the
+   project sourcemap).
 2. **Playtests:** Server & Clients (2–3 players) — join, leave mid-action, rejoin, purchase, trade, respawn;
    real low-end Android; gamepad-only pass; 30-minute soak watching memory. **Join flow:** Player Emulator →
    Show Preroll Ad — no round, timer, tutorial or damage until `Player.Presence` is Connected (lint CL120/CL121).
@@ -20,3 +21,6 @@
    `luau_lint.py` shows no CL024/CL025 datatype aliases.
 7. **Ship:** publish to staging → smoke test → production (Open Cloud CI or manual) → watch **Error Report**
    ("New errors since <version>") and Observability sessions for the first hours; soft-shutdown plan for hotfixes.
+
+**Done when:** every gate above has a result written down (pass, or a known issue with an owner and a date),
+and the rollback plan was rehearsed once in staging.

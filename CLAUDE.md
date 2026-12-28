@@ -8,6 +8,7 @@ This repo ships a Claude skill (`skills/cluau/`) plus a Claude Code plugin manif
   - `python3 -m unittest discover -s tests`
   - `lune run tests/luau/run.luau` (Lune 0.11.1: `cargo install lune --locked --version 0.11.1`)
   - `python3 tools/build.py check`
+  - `python3 tools/typecheck.py --lsp <luau-lsp> --definitions <globalTypes.None.d.luau>` (CI runs it; 0 diagnostics)
 - Pure template logic (no Instances/yields) belongs in modules with Lune specs in `tests/luau/`.
 - New security lint rules need an `unsafe_*.luau` fixture line (`-- expect CLxxx`) and must keep
   `tests/fixtures/security/safe_security.luau` clean.

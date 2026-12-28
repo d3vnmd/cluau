@@ -61,7 +61,8 @@ local Theme = {}
 Theme.Name = preset.Name
 Theme.Mood = preset.Mood
 Theme.Color = color
-Theme.Rarity = preset.Rarity
+Theme.Rarity = preset.Rarity -- vivid hues: strips, borders, glows, particles (not small text)
+Theme.RarityText = preset.RarityText -- rarity NAMES as text: same hue, ≥ 4.6:1 on SurfaceRaised (generated)
 
 -- Two families (+ an optional numbers face). Numbers that change (coins, timers) use Font.Numbers.
 Theme.Font = {
@@ -140,8 +141,13 @@ Theme.Layer = {
 Theme.ReferenceHeight = 1080
 Theme.MinScale = 0.62
 Theme.MaxScale = 1.2
+-- Phones: a landscape phone is ~360–430 px tall, so height-based scaling alone would shrink the 44 px
+-- HitTarget to ~27 px — too small to tap (WCAG/Apple ≈ 44 pt, Roblox: "large enough to tap reliably").
+-- When the player is on touch, scale never drops below this; modals scroll instead of shrinking.
+Theme.TouchMinScale = 0.9
+Theme.ScreenMargin = 12 -- px kept free around modals at any scale
 
-for _, group in Theme do
+for _, group in Theme :: { [string]: any } do
 	if type(group) == "table" and not table.isfrozen(group) then
 		table.freeze(group)
 	end

@@ -104,3 +104,21 @@ jobs:
 
       - name: Run template specs
         run: ~/.cargo/bin/lune run tests/luau/run.luau
+
+  typecheck:
+    name: Luau strict type check (luau-lsp)
+    runs-on: ubuntu-latest
+    env:
+      LUAU_LSP_VERSION: "1.71.0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install luau-lsp + Roblox definitions (pinned)
+        run: |
+          mkdir -p "$RUNNER_TEMP/lsp" && cd "$RUNNER_TEMP/lsp"
+          curl -fsSL -o lsp.zip "https://github.com/JohnnyMorganz/luau-lsp/releases/download/${LUAU_LSP_VERSION}/luau-lsp-linux-x86_64.zip"
+          unzip -q lsp.zip && chmod +x luau-lsp
+          curl -fsSL -o globalTypes.d.luau "https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/${LUAU_LSP_VERSION}/scripts/globalTypes.None.d.luau"
+
+      - name: Type-check templates
+        run: python3 tools/typecheck.py --lsp "$RUNNER_TEMP/lsp/luau-lsp" --definitions "$RUNNER_TEMP/lsp/globalTypes.d.luau"

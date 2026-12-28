@@ -25,13 +25,25 @@ import sys
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THEMES_DIR = os.path.join(SKILL, "assets", "themes")
 
-# Roblox family → (web family name, @fontsource package)
+# Roblox family → (web family name, @fontsource package). Most Roblox families are Google fonts; the Builder
+# family and the few that aren't are approximated with the nearest Google font (shown in the tile's footer).
 WEB_FONTS = {
     "FredokaOne": ("Fredoka One", "fredoka-one"), "LuckiestGuy": ("Luckiest Guy", "luckiest-guy"),
     "Michroma": ("Michroma", "michroma"), "TitilliumWeb": ("Titillium Web", "titillium-web"),
     "Merriweather": ("Merriweather", "merriweather"), "SpecialElite": ("Special Elite", "special-elite"),
     "Oswald": ("Oswald", "oswald"), "Montserrat": ("Montserrat", "montserrat"), "Nunito": ("Nunito", "nunito"),
-    "RobotoMono": ("Roboto Mono", "roboto-mono"), "BuilderSans": ("Inter", None),
+    "RobotoMono": ("Roboto Mono", "roboto-mono"), "BuilderSans": ("Inter", "inter"),
+    "BuilderExtended": ("Inter", "inter"), "BuilderMono": ("JetBrains Mono", "jetbrains-mono"),
+    "AmaticSC": ("Amatic SC", "amatic-sc"), "Arimo": ("Arimo", "arimo"), "Balthazar": ("Balthazar", "balthazar"),
+    "Bangers": ("Bangers", "bangers"), "ComicNeueAngular": ("Comic Neue", "comic-neue"),
+    "Creepster": ("Creepster", "creepster"), "DenkOne": ("Denk One", "denk-one"),
+    "Fondamento": ("Fondamento", "fondamento"), "GrenzeGotisch": ("Grenze Gotisch", "grenze-gotisch"),
+    "IndieFlower": ("Indie Flower", "indie-flower"), "Inconsolata": ("Inconsolata", "inconsolata"),
+    "JosefinSans": ("Josefin Sans", "josefin-sans"), "Jura": ("Jura", "jura"), "Kalam": ("Kalam", "kalam"),
+    "PatrickHand": ("Patrick Hand", "patrick-hand"), "PermanentMarker": ("Permanent Marker", "permanent-marker"),
+    "PressStart2P": ("Press Start 2P", "press-start-2p"), "Roboto": ("Roboto", "roboto"),
+    "RobotoCondensed": ("Roboto Condensed", "roboto-condensed"), "Sarpanch": ("Sarpanch", "sarpanch"),
+    "SourceSansPro": ("Source Sans 3", "source-sans-3"), "Ubuntu": ("Ubuntu", "ubuntu"),
 }
 WEIGHT_NUM = {"Thin": 100, "ExtraLight": 200, "Light": 300, "Regular": 400, "Medium": 500, "SemiBold": 600,
               "Bold": 700, "ExtraBold": 800, "Heavy": 900}
@@ -48,6 +60,21 @@ def lum(h: str) -> float:
 def contrast(a: str, b: str) -> float:
     x, y = sorted((lum(a), lum(b)), reverse=True)
     return (x + 0.05) / (y + 0.05)
+
+
+def mix(a: str, b: str, t: float) -> str:
+    x = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+    y = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(p + (q - p) * t):02X}" for p, q in zip(x, y))
+
+
+def readable(hue: str, background: str, ink: str, target: float = 4.6) -> str:
+    """Same rule as tools/build_themes.py RarityText: push the hue toward `ink` until it reads as text."""
+    for step in range(41):
+        candidate = mix(hue, ink, step / 40)
+        if contrast(candidate, background) >= target:
+            return candidate
+    return ink
 
 
 def rgba(h: str, a: float) -> str:
@@ -83,13 +110,16 @@ def font_links(themes: list[dict], fontsource: str | None) -> str:
                     path = os.path.join(fontsource, "@fontsource", pkg, "index.css")
                 links.append(f'<link rel="stylesheet" href="file://{path}">')
     else:
-        fams = []
+        # One stylesheet per family: Google answers HTTP 400 for the WHOLE request if any family is asked for a
+        # weight it doesn't have (e.g. Luckiest Guy Bold), which would silently drop every font on the page.
+        by_web: dict[str, set[int]] = {}
         for family, weights in needed.items():
             web, pkg = WEB_FONTS.get(family, (family, None))
             if pkg:
-                fams.append(f"family={web.replace(' ', '+')}:wght@{';'.join(str(w) for w in sorted(weights))}")
-        if fams:
-            links.append(f'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?{"&".join(fams)}&display=swap">')
+                by_web.setdefault(web, set()).update(weights)
+        for web, weights in sorted(by_web.items()):
+            axis = ";".join(str(w) for w in sorted(weights))
+            links.append(f'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={web.replace(" ", "+")}:wght@{axis}&display=swap">')
     return "\n".join(links)
 
 
@@ -150,14 +180,18 @@ def tile(key: str, t: dict) -> str:
     swatches = "".join(
         f'<div class="sw"><div class="chip" style="background:{c[r]};border:1px solid {rgba(c["Text"], 0.15)}"></div>'
         f'<div class="lbl" style="{body}color:{ink_muted}">{r}<br><b style="color:{ink}">{c[r]}</b></div></div>' for r in roles)
-    checks = [("Text / Surface", contrast(c["Text"], c["Surface"]), 4.5), ("Muted / Surface", contrast(c["TextMuted"], c["Surface"]), 3.0), ("OnAccent / Accent", contrast(c["OnAccent"], c["Accent"]), 4.5)]
+    rarity_text = {r: readable(v, c["SurfaceRaised"], c["Text"]) for r, v in t["rarity"].items()}
+    checks = [("Text / Surface", contrast(c["Text"], c["Surface"]), 4.5), ("Muted / Surface", contrast(c["TextMuted"], c["Surface"]), 4.5),
+              ("Muted / Card", contrast(c["TextMuted"], c["SurfaceRaised"]), 4.5), ("OnAccent / Accent", contrast(c["OnAccent"], c["Accent"]), 4.5),
+              ("OnAccent / Hover", contrast(c["OnAccent"], c["AccentHover"]), 4.5),
+              ("Rarity text / Card", min(contrast(v, c["SurfaceRaised"]) for v in rarity_text.values()), 4.5)]
     check_html = " · ".join(f'{n} <b style="color:{c["Success"] if v >= m else c["Danger"]}">{v:.1f}:1</b>' for n, v, m in checks)
     upper = "text-transform:uppercase;letter-spacing:1.5px;" if s["buttonStyle"] in ("flat", "outline") else ""
     rarity_cards = "".join(
         f'<div class="card" style="{panel_css(t)}background:{c["SurfaceRaised"]};">'
         f'<div class="art" style="background:{c["SurfaceSunken"]};border-radius:{s["radiusSM"]}px;border-bottom:4px solid {t["rarity"][r]}"><div class="gem" style="background:{t["rarity"][r]};border-radius:{max(2, s["radiusSM"])}px"></div></div>'
         f'<div style="{bold}color:{c["Text"]};font-size:16px;margin-top:8px">{n}</div>'
-        f'<div style="{bold}color:{t["rarity"][r]};font-size:12px;letter-spacing:1.2px">{r.upper()}</div>'
+        f'<div style="{bold}color:{rarity_text[r]};font-size:12px;letter-spacing:1.2px">{r.upper()}</div>'
         f'<div style="{nums}color:{c["Text"]};font-size:15px;margin-top:6px"><span style="color:{c["Currency"]}">●</span> {p}</div></div>'
         for r, n, p in [("Common", "Lantern Cap", "120"), ("Rare", "Ember Trail", "1,250"), ("Epic", "Comet Pet", "8,400"), ("Legendary", "Star Crown", "52,000")])
     gloss = f"background-image:linear-gradient(180deg,{rgba('#FFFFFF', 0.25)},{rgba('#FFFFFF', 0)} 60%);" if s["gloss"] else ""

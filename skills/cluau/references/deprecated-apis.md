@@ -117,6 +117,7 @@ Constraint movers need an `Attachment` in the part. Remember `RelativeTo` (World
 | `Humanoid:PlayEmote` | `Humanoid:PlayEmoteAsync` |
 | `Players:CreateHumanoidModelFromDescription/FromUserId`, `GetHumanoidDescriptionFromUserId/FromOutfitId` | The `…Async` versions |
 | `AssetService:CreateAssetAsync` / `CreateAssetVersionAsync` (plugins, MCP) | `AssetService:CreatePlatformContentAsync(object, assetType, { Name = …, UpdateTarget = content? })` → `Content` pinned to the version; structured errors (`Code`, `RetryAfter`, `Retryable`). Open Cloud Luau tasks still use `CreateAssetVersionAsync` for new versions (lint CL027) |
+| `AudioPlayer.AssetId` | `AudioPlayer.Asset` (or `AudioContent`); check `IsReady` before using `TimeLength` (lint CL029) |
 | `KeyframeReached` for gameplay events | Animation markers + `AnimationTrack:GetMarkerReachedSignal(name)` |
 | New characters built on Motor6D only | `StarterPlayer.AvatarJointUpgrade` (AnimationConstraints) + Character Controller Library (`require("@rbx/AvatarAbilities")`) |
 | `char:FindFirstChildOfClass("Motor6D")`, `joint:IsA("Motor6D")` on R15 avatars | Find joints by **name** (`torso:FindFirstChild("Waist")`) and accept either class — from **2027-02-18 every R15 avatar spawns with `AnimationConstraint` + `BallSocketConstraint` joints** (no opt-out) |
@@ -136,7 +137,7 @@ Animation ownership: animations loaded on the client for the local character rep
 | `InputAction:Fire()` | `InputBinding:Fire()` on a Scriptable binding |
 | `UserInputService.ModalEnabled` | `GuiService.TouchControlsEnabled` |
 | `GuiService:IsTenFootInterface()` for "is console" | `GuiService.ViewportDisplaySize` / `UserInputService.PreferredInput` |
-| `Enum.UserInputType` checks via `UserInputService.TouchEnabled` alone for "is mobile" | `UserInputService:GetLastInputType()` / `LastInputTypeChanged`, or `UserInputService.PreferredInput` where available |
+| `UserInputService.TouchEnabled` / `KeyboardEnabled` for "is mobile / is PC", `GetLastInputType()` + `LastInputTypeChanged` for prompt/UI switching | `UserInputService.PreferredInput` (`Enum.PreferredInput.KeyboardAndMouse` / `Gamepad` / `Touch`, plus an else fallback) and `GetPropertyChangedSignal("PreferredInput")` — a phone with a Bluetooth pad reports Gamepad, a tablet with a keyboard reports KeyboardAndMouse (not deprecated, but superseded; lint CL028) |
 | Ignoring `gameProcessedEvent` | `if gameProcessed then return end` so typing in chat doesn't fire abilities |
 
 The **Input Action System** (`InputContext`, `InputAction`, `InputBinding`) is stable (2026-06) and the default for player scripts; use it for new gameplay input — it unifies keyboard/gamepad/touch and is required by Server Authority. `ContextActionService` still works for existing code.

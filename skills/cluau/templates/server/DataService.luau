@@ -112,7 +112,7 @@ local DataService = {}
 
 local function deepCopy<T>(value: T): T
 	if type(value) ~= "table" then
-		return value
+		return value :: any
 	end
 	local copy = {}
 	for key, child in value :: any do
@@ -244,14 +244,15 @@ end
 -- ─── save ───────────────────────────────────────────────────────────────────
 
 local function trimReceipts(receipts: { [string]: number })
-	local list = {}
+	type Receipt = { id: string, time: number }
+	local list: { Receipt } = {}
 	for purchaseId, time in receipts do
 		table.insert(list, { id = purchaseId, time = time })
 	end
 	if #list <= MAX_PROCESSED_RECEIPTS then
 		return
 	end
-	table.sort(list, function(a, b)
+	table.sort(list, function(a: Receipt, b: Receipt): boolean
 		return a.time > b.time
 	end)
 	for index = MAX_PROCESSED_RECEIPTS + 1, #list do

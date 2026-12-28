@@ -28,6 +28,7 @@ or add `verify-ignore` in a comment on that line.
 ```bash
 python3 -m unittest discover -s tests     # linter, eval-grader and build tests
 lune run tests/luau/run.luau              # Luau template specs (Lune 0.11.1)
+python3 tools/typecheck.py --lsp luau-lsp --definitions globalTypes.None.d.luau  # strict types (luau-lsp 1.71.0; URLs in the script)
 python3 tools/build.py check              # frontmatter, links, manifests, freshness, lint-clean templates
 python3 tools/run_evals.py run --cmd "claude -p"   # optional: behavioral evals with the skill installed
 ```

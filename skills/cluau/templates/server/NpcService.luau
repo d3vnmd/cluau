@@ -61,14 +61,14 @@ end
 
 local function patrolPoints(model: Model): { BasePart }
 	local folder = model:FindFirstChild("Patrol")
-	local points = {}
+	local points: { BasePart } = {}
 	if folder then
 		for _, child in folder:GetChildren() do
 			if child:IsA("BasePart") then
 				table.insert(points, child)
 			end
 		end
-		table.sort(points, function(a, b)
+		table.sort(points, function(a: BasePart, b: BasePart): boolean
 			return a.Name < b.Name
 		end)
 	end

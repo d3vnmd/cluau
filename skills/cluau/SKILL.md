@@ -269,7 +269,7 @@ Full system: `references/ui-design-system.md`. Code: `templates/ui/`.
 - Generic copy: "Welcome to the Game!", "Click Here", "Awesome Shop", lorem ipsum, "Item 1/Item 2".
 - Pure white `#FFFFFF` panels with black borders, or pure `#000000` backgrounds. (`Instance.new` GUI objects default to `BorderSizePixel = 1` with a dark border — always set it to `0` and use `UIStroke` when you want an outline.)
 - Offset-only sizes that overflow on phones; nothing respects safe areas/notches; buttons smaller than a thumb.
-- Buttons with no hover/press/disabled states; popups with no close button, no Escape/B handling, no gamepad selection.
+- Buttons with no hover/press/disabled states; popups with no close button, no ButtonB handling, no gamepad selection; input guessed from `TouchEnabled`.
 - Everything tweens with `Bounce`/`Elastic` for 1 second. Spinning, pulsing, shaking for no reason.
 - Giant "BUY NOW!!!" pop-ups on join, fake timers, fake scarcity.
 
@@ -281,7 +281,7 @@ Full system: `references/ui-design-system.md`. Code: `templates/ui/`.
 4. **Hierarchy through size, weight, color and space** — not boxes inside boxes. Not every element needs a background.
 5. **Layout with `UIListLayout`/`UIGridLayout`/`UIPadding`/`UIFlexItem`**, not hand-placed offsets. Mix Scale + Offset deliberately; constrain with `UIAspectRatioConstraint` / `UISizeConstraint` / `UITextSizeConstraint`.
 6. **Respect safe areas**: interactive HUD uses `ScreenGui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets` (clear of notches **and** Roblox core buttons); `TopbarSafeInsets` only for a topbar-row ScreenGui; full-bleed backgrounds `None` + `IgnoreGuiInset`. Keep the bottom corners clear of mobile thumbstick/jump.
-7. **Input parity**: touch targets ≥ 44×44 px equivalent; hover states only where a mouse exists; gamepad `Selectable`, `NextSelection*`, `GuiService.SelectedObject` on open; `Escape`/`ButtonB` closes modals; gameplay actions through the **Input Action System** (InputContexts per mode; glyphs via `GetImageForKeyCode`/`InputActionLabel`); consoles ~1.5× scale.
+7. **Input parity**: touch targets ≥ 44×44 px equivalent; hover states only where a mouse exists; gamepad `Selectable`, `NextSelection*`, `GuiService.SelectedObject` on open; `ButtonB`/close button/scrim close modals (Escape is the Roblox menu); branch on `UserInputService.PreferredInput`, not `TouchEnabled`; gameplay actions through the **Input Action System** (InputContexts per mode; glyphs via `GetImageForKeyCode`/`InputActionLabel`); consoles ~1.5× scale.
 7b. **Accessibility hooks**: multiply panel transparency by `GuiService.PreferredTransparency`, disable shakes/bounces when `GuiService.ReducedMotionEnabled`, respect `GuiService.PreferredTextSize` (another reason to avoid `TextScaled`).
 7c. **Engine styling**: tokens can live in UI Styling (`StyleSheet`/`StyleRule`/`StyleDerive`, Styling Transitions). Flex layouts: < 1,000 items; tween `UIScale`, not `Size`, inside layouts. `CanvasGroup` only for short fixed-size fades (texture-memory cost, blank/black on some phones). Simulator-style games: a 9-sliced image UI kit + one icon family, not only code-drawn frames.
 8. **Real states**: Default, Hover, Pressed, Disabled, Selected (gamepad), Loading. Tween color/scale subtly (scale 0.96–1.04 via `UIScale`, never resize the layout).
@@ -373,11 +373,11 @@ Full detail: `references/performance.md`.
 | Rojo, CI, evidence levels | `references/toolchain-workflow.md` |
 | Studio MCP: inspect, edit, playtest, screenshot; Open Cloud via MCP | `references/studio-mcp.md` |
 | Publishing from CI, API keys, 429s, support tooling, bans | `references/open-cloud.md` |
-| NPCs, pathfinding, enemies, monsters | `references/npc-ai.md` |
-| Constraints, vehicles, network ownership, physics stepping | `references/physics-vehicles.md` |
-| Particles, beams, trails, highlights | `references/vfx.md` |
+| NPCs, pathfinding, enemies, monsters, perception, path limits (3,000 studs) | `references/npc-ai.md` |
+| Constraints, vehicles, network ownership, physics stepping, 2D games (PlaneConstraint) | `references/physics-vehicles.md` |
+| Particles, beams, trails, highlights (255 cap), post-processing | `references/vfx.md` |
 | Audio API mixing, animation playback, IK, characters | `references/audio-animation.md` |
-| D1/D7, first session, hooks (ethical) | `references/retention-design.md` |
+| D1/D7, first session, hooks (ethical), notifications, invites, referrals | `references/retention-design.md` |
 | Is API X deprecated? What replaced it? | `references/deprecated-index.md` (generated, complete), `references/platform-features.md` (official "use now" feed) |
 
 Templates (copy, then adapt names). All are `--!strict` and lint-clean; the pure modules (`Guard`, `RateLimiter`, `BufferCodec`, `Trove`, `TradeLogic`, `Restock`, `Spring`, `TextRules`, `TelemetryLogic`) have Lune unit tests in the repository (`tests/luau/`). Engine-facing modules are linted and API-verified but still need a Studio playtest:

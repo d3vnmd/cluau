@@ -30,6 +30,7 @@ import bpy  # type: ignore[import-not-found]
 TRIANGLE_LIMIT = 20_000
 ACCESSORY_LIMIT = 4_000
 MAX_INFLUENCES = 4
+KINDS = ("prop", "kit", "hero", "character", "accessory", "layered", "foliage")
 
 
 def parse_args(argv: list[str]) -> dict:
@@ -39,14 +40,21 @@ def parse_args(argv: list[str]) -> dict:
     else:
         rest = []
         args["selected"] = True  # Text Editor run: use the selection
+    def value(i: int, option: str) -> str:
+        if i + 1 >= len(rest) or rest[i + 1].startswith("--"):
+            raise SystemExit(f"blender_export.py: {option} needs a value")
+        return rest[i + 1]
+
     i = 0
     while i < len(rest):
         a = rest[i]
         if a == "--out":
-            args["out"] = rest[i + 1]
+            args["out"] = value(i, a)
             i += 1
         elif a == "--kind":
-            args["kind"] = rest[i + 1]
+            args["kind"] = value(i, a)
+            if args["kind"] not in KINDS:
+                raise SystemExit(f"blender_export.py: --kind must be one of {', '.join(KINDS)}")
             i += 1
         elif a == "--selected":
             args["selected"] = True
@@ -214,7 +222,11 @@ def run_model_check(path: str, kind: str) -> int | None:
         import model_check  # type: ignore[import-not-found]
     finally:
         sys.path.pop(0)
-    model = model_check.load(path)
+    try:
+        model = model_check.load(path)
+    except model_check.ModelError as err:
+        print(f"model_check: {err}")
+        return 1
     findings = model_check.check(model, kind)
     print(model_check.report_text(model, findings, kind, None, False))
     return 1 if model_check.verdict(findings) == "FAIL" else 0

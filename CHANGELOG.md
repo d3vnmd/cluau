@@ -6,6 +6,54 @@ All notable changes to **cluau** are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-28
+
+Bug-hunt release: the UI kit, the 3D-model tools and the thinnest guides were audited line by line, fuzzed,
+type-checked and run for real (luau-lsp strict analysis, a 1,500-file model fuzzer, Blender 5.3.1 through bpy).
+
+### Fixed
+- **Model checker hangs and crashes on damaged files:** a truncated ASCII FBX (unclosed quote) looped forever; a
+  corrupted binary FBX array length allocated gigabytes and was killed for lack of memory; a node offset pointing
+  backwards looped; out-of-range face indices and NaN positions raised raw Python errors. Every damaged file now
+  gets a clear `ModelError` verdict (`CLUAU_MODEL_DEBUG=1` re-raises for debugging). 10 regression tests, each one
+  confirmed failing on 1.7.0.
+- glTF: percent-encoded URIs (`my%20mesh.bin`) were reported "not found"; damaged accessor counts and truncated
+  GLBs are reported instead of crashing.
+- `Components.formatNumber`: 999,999 printed "1000K" and 99,960 "100.0K"; NaN/inf reached the screen. Now
+  `Shared/Format` (pure, Lune-tested): "1.0M", "100K", "—", "∞"; plus `Format.clock` and `Format.percent`.
+- Modals: clicking empty panel space could fall through to the click-to-close scrim (backstop added); the modal
+  bound Escape, which belongs to the Roblox menu; on landscape phones the shop shrank tap targets to ~27 px — UI now
+  never scales below `Theme.TouchMinScale` on touch, fits the screen width and scrolls its body.
+- Buttons: `setText` during loading overwrote the loading text; disabling a held button left it pressed; long
+  labels in fixed-width buttons overflowed (now truncated). Panel headers with a subtitle overflowed their row.
+- Input: Components guessed the device from `LastInputType`/`TouchEnabled`; now `UserInputService.PreferredInput`.
+  UIController never switched InputController to the Menu context (gameplay actions fired behind the shop) and
+  sprint could stay on when a menu opened; both wired (`Components.ModalStackChanged`, `InputController.MenuChanged`).
+  `autoScale` stopped following the viewport after `CurrentCamera` was replaced.
+- Theme contrast: rarity names were drawn in raw rarity hues (meadow Legendary 2.17:1). Presets now generate
+  `Theme.RarityText` (same hue, ≥ 4.6:1); the validator checks muted text at 4.5:1, hover/pressed accents,
+  sunken surfaces and outline buttons; `hush` hover accent fixed (4.48 → 4.57). Font list now matches the engine
+  reference (`GothamSSm` removed, `BuilderExtended` added).
+- Style tiles: one bad font weight made Google Fonts reject the whole stylesheet; rarity labels used unreadable hues.
+- Strict type check of all 33 templates (new solver, real place layout) went from 23 diagnostics to 0, fixing real nits on the way:
+  `TradeService` reconciliation now validates the partner id from saved data; `xpcall` error capture works under
+  the new solver; typed sort comparators; `ThemePresets` exports a `Preset` type.
+- `blender_export.py`: a trailing `--out`/`--kind` crashed; unknown kinds are rejected; a damaged export no longer
+  ends in a traceback. Verified end to end on Blender 5.3.1 (FBX and GLB).
+- VFX guide said to toggle `Highlight.Enabled` instead of destroying — but disabled Highlights still use one of the
+  client's 255 slots. Corrected.
+
+### Added
+- `tools/typecheck.py` + CI job: luau-lsp strict analysis of every template with a generated place sourcemap.
+- Lint CL028 (info): input guessing via `TouchEnabled`/`LastInputTypeChanged`/`GetLastInputType`; CL029 (warn):
+  deprecated `AudioPlayer.AssetId`.
+- Guides: 2D games on the 3D engine (`PlaneConstraint`, docs of 2026-12-08), driver ownership + speed check,
+  physics units and debugging; pathfinding limits (3,000 studs, 20,000 nodes), `CheckOcclusionAsync`, perception;
+  post-processing and a pooled client effects module; AudioPlayer regions/`IsReady`/`AudioAnalyzer` and feel rules;
+  experience notifications (13+, one per day), invites, referrals and events for retention.
+- Workflows: every playbook now ends with a "Done when" gate and concrete checks.
+- 3 evals (39 total).
+
 ## [1.7.0] - 2026-12-27
 
 Developer-news release: every change in Roblox/creator-docs from 2026-12-12 to 2026-12-26 (`f1ece7c..c8bbcdb`,
@@ -316,7 +364,8 @@ big-studio practice, with ideas adapted from excaldev/ro-engineer (MIT).
 - `tools/build.py` validation and packaging; CI and tag-driven GitHub Release workflows.
 - Bilingual (Mongolian / English) README, example prompts, contributing guide.
 
-[Unreleased]: https://github.com/d3vnmd/cluau/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/d3vnmd/cluau/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/d3vnmd/cluau/releases/tag/v1.8.0
 [1.7.0]: https://github.com/d3vnmd/cluau/releases/tag/v1.7.0
 [1.6.0]: https://github.com/d3vnmd/cluau/releases/tag/v1.6.0
 [1.5.0]: https://github.com/d3vnmd/cluau/releases/tag/v1.5.0

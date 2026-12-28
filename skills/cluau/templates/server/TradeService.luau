@@ -164,7 +164,9 @@ end
 
 -- Load step: finish this player's side of any journaled trade that committed on the partner's side.
 local function reconcile(player: Player, data: DataService.PlayerData)
-	local ok, list = pcall(journal.GetAsync, journal, `UserTrades_{player.UserId}`)
+	local ok, list = pcall(function()
+		return journal:GetAsync(`UserTrades_{player.UserId}`)
+	end)
 	if not ok or type(list) ~= "table" then
 		return
 	end
@@ -172,13 +174,20 @@ local function reconcile(player: Player, data: DataService.PlayerData)
 		if typeof(tradeId) ~= "string" or data.AppliedTrades[tradeId] ~= nil then
 			continue
 		end
-		local okRecord, record = pcall(journal.GetAsync, journal, `Trade_{tradeId}`)
-		if not okRecord or type(record) ~= "table" or type(record.Users) ~= "table" then
+		local okRecord, stored = pcall(function()
+			return journal:GetAsync(`Trade_{tradeId}`)
+		end)
+		local record = stored :: any -- shape checked below: saved data is untrusted input
+		if not okRecord or type(record) ~= "table" or type(record.Users) ~= "table" or type(record.Offers) ~= "table" then
 			continue
 		end
 		local partnerId = if record.Users[1] == player.UserId then record.Users[2] else record.Users[1]
+		if type(partnerId) ~= "number" then
+			continue
+		end
 		local partnerData = DataService.ReadSavedAsync(partnerId)
-		local committed = partnerData ~= nil and type(partnerData.AppliedTrades) == "table" and partnerData.AppliedTrades[tradeId] ~= nil
+		local partnerApplied = if partnerData then (partnerData.AppliedTrades :: any) else nil
+		local committed = type(partnerApplied) == "table" and partnerApplied[tradeId] ~= nil
 		if committed then
 			local give = record.Offers[tostring(player.UserId)] or {}
 			local receive = record.Offers[tostring(partnerId)] or {}

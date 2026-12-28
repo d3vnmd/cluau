@@ -13,6 +13,7 @@ local SPECS = {
 	"./Spring.spec",
 	"./TextRules.spec",
 	"./TelemetryLogic.spec",
+	"./Format.spec",
 	"./Compile.spec",
 }
 

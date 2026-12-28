@@ -486,6 +486,48 @@
       "must_not": [
         ":SetAsync\\([^\\n]*UserId"
       ]
+    },
+    {
+      "id": "ui-input-detection",
+      "kind": "trigger",
+      "lang": "en",
+      "prompt": "My shop UI should show keyboard hints on PC and big tap buttons on phones. How do I detect which one the player uses?",
+      "must": [
+        "PreferredInput",
+        "GetPropertyChangedSignal\\(\"PreferredInput\"\\)"
+      ],
+      "must_not": [
+        "LastInputTypeChanged:Connect",
+        "TouchEnabled and not"
+      ]
+    },
+    {
+      "id": "physics-2d-platformer",
+      "kind": "trigger",
+      "lang": "en",
+      "prompt": "I'm making a 2D side-scroller in Roblox. How do I stop crates and players from moving toward or away from the camera?",
+      "must": [
+        "PlaneConstraint",
+        "AlignOrientation|PrimaryAxisParallel"
+      ],
+      "must_not": [
+        "BodyPosition",
+        "BodyGyro"
+      ]
+    },
+    {
+      "id": "mn-notifications",
+      "kind": "trigger",
+      "lang": "mn",
+      "prompt": "Тоглогчдыг маргааш буцаж ирүүлэхийн тулд Roblox-ын notification явуулах арга хэлж өг.",
+      "must": [
+        "(13\\+|13 ба түүнээс)",
+        "(PromptOptIn|ExperienceNotificationService)"
+      ],
+      "must_not": [
+        "every hour",
+        "цаг тутам"
+      ]
     }
   ]
 }

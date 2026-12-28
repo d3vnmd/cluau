@@ -80,8 +80,8 @@ Why one bootstrap per side: deterministic load order, a single place to catch in
 ## 4. Service/Controller pattern (framework-free)
 
 ```lua
--- ServerScriptService/Main (Script)
 --!strict
+-- ServerScriptService/Main (Script)
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local servicesFolder = ServerScriptService:WaitForChild("Services")

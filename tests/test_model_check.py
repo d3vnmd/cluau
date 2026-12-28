@@ -490,6 +490,97 @@ class GltfTests(TempDirTest):
             mc.load(self.path("ext.gltf"))
 
 
+class DamagedFileTests(TempDirTest):
+    """Found by fuzzing: a damaged file must give a ModelError verdict — never a hang, a MemoryError or a traceback."""
+
+    def assert_rejected(self, name, data, fragment):
+        with self.assertRaises(mc.ModelError) as ctx:
+            mc.load(self.write(name, data))
+        self.assertIn(fragment, str(ctx.exception))
+
+    def test_truncated_ascii_fbx_string_does_not_hang(self):
+        cut = ASCII_FBX.index('"', ASCII_FBX.index("Model:")) + 3
+        self.assert_rejected("cut.fbx", ASCII_FBX[:cut], "truncated")
+
+    def test_huge_fbx_array_count(self):
+        data = bytearray(fbx_binary(7400, cube_scene(compress=False)))
+        at = data.index(b"Vertices") + len(b"Vertices")
+        self.assertEqual(data[at:at + 1], b"d")
+        data[at + 1:at + 5] = struct.pack("<I", 0xFFFFFFF0)
+        self.assert_rejected("huge.fbx", bytes(data), "damaged file")
+
+    def test_fbx_array_length_mismatch(self):
+        data = bytearray(fbx_binary(7400, cube_scene(compress=False)))
+        at = data.index(b"Vertices") + len(b"Vertices")
+        count = struct.unpack_from("<I", data, at + 1)[0]
+        data[at + 1:at + 5] = struct.pack("<I", count + 3)
+        self.assert_rejected("short.fbx", bytes(data), "header says")
+
+    def test_fbx_node_end_pointing_backwards(self):
+        data = bytearray(fbx_binary(7400, cube_scene()))
+        data[27:31] = struct.pack("<I", 10)
+        self.assert_rejected("loop.fbx", bytes(data), "damaged FBX node")
+
+    def test_face_index_out_of_range(self):
+        doc, blob = gltf_document(CUBE_POS, CUBE_TRIS[:-1] + [42])
+        write_gltf(self.path("idx.gltf"), doc, blob)
+        with self.assertRaises(mc.ModelError) as ctx:
+            mc.load(self.path("idx.gltf"))
+        self.assertIn("vertex 42", str(ctx.exception))
+
+    def test_nan_positions(self):
+        self.assert_rejected("nan.obj", "v nan 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n", "NaN")
+
+    def test_truncated_glb(self):
+        doc, blob = gltf_document(CUBE_POS, CUBE_TRIS)
+        write_glb(self.path("cut.glb"), doc, blob)
+        with open(self.path("cut.glb"), "rb") as f:
+            data = f.read()
+        self.assert_rejected("cut2.glb", data[:-40], "truncated")
+
+    def test_damaged_accessor_count(self):
+        doc, blob = gltf_document(CUBE_POS, CUBE_TRIS)
+        doc["accessors"][0]["count"] = 10**12
+        write_gltf(self.path("count.gltf"), doc, blob)
+        with self.assertRaises(mc.ModelError):
+            mc.load(self.path("count.gltf"))
+
+    def test_percent_encoded_external_uri(self):
+        doc, blob = gltf_document(CUBE_POS, CUBE_TRIS)
+        doc["buffers"] = [{"byteLength": len(blob), "uri": "my%20mesh.bin"}]
+        self.write("my mesh.bin", blob)
+        with open(self.path("ext.gltf"), "w") as f:
+            json.dump(doc, f)
+        self.assertEqual(mc.load(self.path("ext.gltf")).meshes[0].triangles, 12)
+
+    def test_random_bytes_never_escape_as_tracebacks(self):
+        import random
+        rng = random.Random(7)
+        seeds = {
+            "fbx": fbx_binary(7500, cube_scene()),
+            "glb": None,
+            "obj": grid_obj(3).encode(),
+            "fbx_ascii": ASCII_FBX.encode(),
+        }
+        doc, blob = gltf_document(CUBE_POS, CUBE_TRIS)
+        write_glb(self.path("seed.glb"), doc, blob)
+        with open(self.path("seed.glb"), "rb") as f:
+            seeds["glb"] = f.read()
+        for key, data in seeds.items():
+            ext = key.split("_")[0]
+            for _ in range(150):
+                b = bytearray(data)
+                for _ in range(rng.randint(1, 12)):
+                    b[rng.randrange(len(b))] = rng.randrange(256)
+                if rng.random() < 0.3:
+                    b = b[: rng.randrange(1, len(b))]
+                try:
+                    model = mc.load(self.write(f"fuzz.{ext}", bytes(b)))
+                    mc.check(model)
+                except mc.ModelError:
+                    pass
+
+
 class KindTests(TempDirTest):
     def obj_named(self, names_and_quads: dict[str, int]) -> str:
         lines, v = [], 0

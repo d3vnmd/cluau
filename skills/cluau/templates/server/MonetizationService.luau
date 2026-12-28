@@ -51,7 +51,7 @@ local function setPass(player: Player, passId: number, owned: boolean)
 		passCache[player] = cache
 	end
 	cache[passId] = owned
-	for name, id in Config.Monetization.GamePasses do
+	for name, id in Config.Monetization.GamePasses :: { [string]: number } do
 		if id == passId then
 			player:SetAttribute(`Pass_{name}`, owned)
 		end
@@ -60,7 +60,7 @@ end
 
 --- Server-side check used by gameplay code (e.g. coin multiplier). Cached per session.
 function MonetizationService.HasPass(player: Player, passName: string): boolean
-	local passId = Config.Monetization.GamePasses[passName]
+	local passId = (Config.Monetization.GamePasses :: { [string]: number })[passName]
 	if passId == nil or passId == 0 then
 		return false
 	end
@@ -119,7 +119,7 @@ local function processReceipt(receiptInfo: { [string]: any }): Enum.ProductPurch
 end
 
 local function onPlayerAdded(player: Player)
-	for _, passId in Config.Monetization.GamePasses do
+	for _, passId in Config.Monetization.GamePasses :: { [string]: number } do
 		if passId ~= 0 then
 			local owned = ownsPassRemote(player, passId)
 			if player.Parent ~= Players then

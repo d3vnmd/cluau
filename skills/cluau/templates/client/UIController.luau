@@ -2,7 +2,10 @@
 --[[
 	UIController — HUD (currency pill + menu rail) and a Shop modal, built only from Theme/Components.
 	Location: StarterPlayer/StarterPlayerScripts/Controllers/UIController (ModuleScript)
-	Depends on: ReplicatedStorage/Shared/{Net, UI/Theme, UI/Components}
+	Depends on: ReplicatedStorage/Shared/{Net, UI/Theme, UI/Components}, Controllers/InputController
+
+	Input: opening any modal switches InputController to the Menu context (gameplay actions can't fire
+	behind the shop), ToggleMenu (M / gamepad Y) opens the shop, CloseMenu (gamepad B / M) closes the top modal.
 
 	The client never decides prices or ownership. It renders the server's snapshot, sends intents,
 	and shows pending → result feedback.
@@ -15,6 +18,7 @@ local Net = require(Shared:WaitForChild("Net"))
 local UI = Shared:WaitForChild("UI")
 local Theme = require(UI:WaitForChild("Theme"))
 local Components = require(UI:WaitForChild("Components"))
+local InputController = require(script.Parent:WaitForChild("InputController"))
 
 type CatalogItem = {
 	id: string,
@@ -137,7 +141,9 @@ end
 -- ─── Shop ─────────────────────────────────────────────────────────────────
 
 local function buildItemCard(item: CatalogItem, parent: Instance)
+	-- Vivid hue for the strip; the readable variant (≥ 4.6:1, generated) for the caption-sized name.
 	local rarityColor = (Theme.Rarity :: any)[item.rarity] or Theme.Color.TextMuted
+	local rarityTextColor = (Theme.RarityText :: any)[item.rarity] or Theme.Color.TextMuted
 
 	local card = Instance.new("Frame")
 	card.BorderSizePixel = 0
@@ -181,10 +187,10 @@ local function buildItemCard(item: CatalogItem, parent: Instance)
 
 	Components.label({ text = item.displayName, font = Theme.Font.BodyBold, size = Theme.TextSize.Body, layoutOrder = 2, parent = card })
 	Components.label({
-		text = item.rarity:upper(),
+		text = string.upper(item.rarity),
 		font = Theme.Font.BodyBold,
 		size = Theme.TextSize.Caption - 1,
-		color = rarityColor,
+		color = rarityTextColor,
 		layoutOrder = 3,
 		parent = card,
 	})
@@ -256,24 +262,24 @@ local function buildItemCard(item: CatalogItem, parent: Instance)
 	card.Parent = parent
 end
 
+local SCROLLBAR_ROOM = 6 -- the modal body's scrollbar takes this width when the grid is taller than the screen
+
 local function buildShop()
 	shopModal = Components.modal("Shop", {
-		width = CARD_WIDTH * 3 + Theme.Space.MD * 2 + Theme.Space.XL * 2,
+		-- three cards + gaps + panel padding + scrollbar room, so a scrolling body still fits three columns
+		width = CARD_WIDTH * 3 + Theme.Space.MD * 2 + Theme.Space.XL * 2 + SCROLLBAR_ROOM,
 		title = "Outfitter",
 		subtitle = "Gear for the deep caves. Earn coins by exploring.",
 	})
 
-	local grid = Instance.new("ScrollingFrame")
+	-- A plain Frame: the modal body is the one ScrollingFrame (nested scrollers fight over touch drags), and it
+	-- is capped to the screen height, so phones scroll the grid instead of shrinking cards below tap size.
+	local grid = Instance.new("Frame")
 	grid.Name = "Grid"
 	grid.BackgroundTransparency = 1
 	grid.BorderSizePixel = 0
-	grid.Size = UDim2.new(1, 0, 0, CARD_HEIGHT * 2 + Theme.Space.MD + Theme.Space.SM)
-	grid.CanvasSize = UDim2.new()
-	grid.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	grid.ScrollingDirection = Enum.ScrollingDirection.Y
-	grid.ScrollBarThickness = 4
-	grid.ScrollBarImageColor3 = Theme.Color.BorderStrong
-	grid.Selectable = false
+	grid.Size = UDim2.new(1, 0, 0, 0)
+	grid.AutomaticSize = Enum.AutomaticSize.Y
 	grid.Parent = shopModal.panel.body
 
 	local layout = Instance.new("UIGridLayout")
@@ -305,6 +311,7 @@ local function refreshAll()
 end
 
 function UIController.Init()
+	Components.setExternalBackInput(true) -- InputController's CloseMenu closes modals (one press = one modal)
 	local hud = Components.screen("Hud", Theme.Layer.Hud)
 	buildCurrencyPill(hud)
 	buildShop()
@@ -316,6 +323,19 @@ function UIController.Init()
 end
 
 function UIController.Start()
+	-- Menus own the input while open: gameplay actions (sprint, interact) can't fire behind the shop.
+	Components.ModalStackChanged:Connect(function(count: number)
+		InputController.SetMenuOpen(count > 0)
+	end)
+	InputController.Pressed("ToggleMenu"):Connect(function()
+		if not shopModal.isOpen() then
+			shopModal.open()
+		end
+	end)
+	InputController.Pressed("CloseMenu"):Connect(function()
+		Components.closeTopModal()
+	end)
+
 	Net.event("DataSnapshot").OnClientEvent:Connect(function(snapshot: Snapshot)
 		state = snapshot
 		table.clear(pendingPurchase)

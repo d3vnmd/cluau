@@ -44,6 +44,14 @@ ThemePresets.arena = {
 		Epic = hex("#9B6DF0"),
 		Legendary = hex("#FF9F1C"),
 	},
+	-- Rarity names as text on cards: same hue, pushed toward Text until 4.6:1 on SurfaceRaised.
+	RarityText = {
+		Common = hex("#A7B0BA"),
+		Uncommon = hex("#3CCB7F"),
+		Rare = hex("#478EEE"),
+		Epic = hex("#A177F1"),
+		Legendary = hex("#FF9F1C"),
+	},
 	Font = {
 		Display = font("Oswald", Enum.FontWeight.Bold),
 		Heading = font("Oswald", Enum.FontWeight.SemiBold),
@@ -98,6 +106,14 @@ ThemePresets.candy = {
 		Uncommon = hex("#5BE08F"),
 		Rare = hex("#4DB8FF"),
 		Epic = hex("#C77DFF"),
+		Legendary = hex("#FFC93C"),
+	},
+	-- Rarity names as text on cards: same hue, pushed toward Text until 4.6:1 on SurfaceRaised.
+	RarityText = {
+		Common = hex("#B8C7CC"),
+		Uncommon = hex("#5BE08F"),
+		Rare = hex("#75C8FF"),
+		Epic = hex("#DCAEFF"),
 		Legendary = hex("#FFC93C"),
 	},
 	Font = {
@@ -156,6 +172,14 @@ ThemePresets.grimoire = {
 		Epic = hex("#6A3F8C"),
 		Legendary = hex("#B58A2E"),
 	},
+	-- Rarity names as text on cards: same hue, pushed toward Text until 4.6:1 on SurfaceRaised.
+	RarityText = {
+		Common = hex("#736553"),
+		Uncommon = hex("#4B7136"),
+		Rare = hex("#2F5F8F"),
+		Epic = hex("#6A3F8C"),
+		Legendary = hex("#816124"),
+	},
 	Font = {
 		Display = font("Merriweather", Enum.FontWeight.Bold),
 		Heading = font("Merriweather", Enum.FontWeight.Bold),
@@ -194,7 +218,7 @@ ThemePresets.hush = {
 		Text = hex("#DCD5C9"),
 		TextOnBackground = hex("#DCD5C9"),
 		Accent = hex("#B3261E"),
-		AccentHover = hex("#C8352C"),
+		AccentHover = hex("#C6342C"),
 		AccentPressed = hex("#8F1D17"),
 		AccentShadow = hex("#4A0E0B"),
 		OnAccent = hex("#F4ECE2"),
@@ -210,6 +234,14 @@ ThemePresets.hush = {
 		Uncommon = hex("#7E9A6A"),
 		Rare = hex("#6C8CA8"),
 		Epic = hex("#8E6FA3"),
+		Legendary = hex("#B89A52"),
+	},
+	-- Rarity names as text on cards: same hue, pushed toward Text until 4.6:1 on SurfaceRaised.
+	RarityText = {
+		Common = hex("#8F877C"),
+		Uncommon = hex("#7E9A6A"),
+		Rare = hex("#6C8CA8"),
+		Epic = hex("#9679A7"),
 		Legendary = hex("#B89A52"),
 	},
 	Font = {
@@ -262,6 +294,14 @@ ThemePresets.lantern = {
 		Currency = hex("#F2C14E"),
 	},
 	Rarity = {
+		Common = hex("#B9AE9F"),
+		Uncommon = hex("#8DBB6F"),
+		Rare = hex("#6FA6D6"),
+		Epic = hex("#B48AD8"),
+		Legendary = hex("#F0B548"),
+	},
+	-- Rarity names as text on cards: same hue, pushed toward Text until 4.6:1 on SurfaceRaised.
+	RarityText = {
 		Common = hex("#B9AE9F"),
 		Uncommon = hex("#8DBB6F"),
 		Rare = hex("#6FA6D6"),
@@ -324,6 +364,14 @@ ThemePresets.meadow = {
 		Epic = hex("#9C6BC2"),
 		Legendary = hex("#E2A12A"),
 	},
+	-- Rarity names as text on cards: same hue, pushed toward Text until 4.6:1 on SurfaceRaised.
+	RarityText = {
+		Common = hex("#7B6F60"),
+		Uncommon = hex("#597A46"),
+		Rare = hex("#48779B"),
+		Epic = hex("#8C60A9"),
+		Legendary = hex("#916923"),
+	},
 	Font = {
 		Display = font("FredokaOne", Enum.FontWeight.Regular),
 		Heading = font("FredokaOne", Enum.FontWeight.Regular),
@@ -380,6 +428,14 @@ ThemePresets.orbit = {
 		Epic = hex("#A97CF2"),
 		Legendary = hex("#F1C04F"),
 	},
+	-- Rarity names as text on cards: same hue, pushed toward Text until 4.6:1 on SurfaceRaised.
+	RarityText = {
+		Common = hex("#9AA8B5"),
+		Uncommon = hex("#53D18B"),
+		Rare = hex("#4FA3F7"),
+		Epic = hex("#A97CF2"),
+		Legendary = hex("#F1C04F"),
+	},
 	Font = {
 		Display = font("Michroma", Enum.FontWeight.Regular),
 		Heading = font("TitilliumWeb", Enum.FontWeight.Bold),
@@ -404,7 +460,11 @@ ThemePresets.orbit = {
 	},
 }
 
-for _, preset in ThemePresets do
+-- Every preset has the same shape (the generator guarantees it), so one type covers them all and
+-- `ThemePresets[name]` type-checks for any preset name.
+export type Preset = typeof(ThemePresets.arena)
+
+for _, preset in ThemePresets :: { [string]: { [string]: any } } do
 	for _, group in preset do
 		if type(group) == "table" then
 			table.freeze(group)
@@ -413,4 +473,4 @@ for _, preset in ThemePresets do
 	table.freeze(preset)
 end
 
-return table.freeze(ThemePresets)
+return table.freeze(ThemePresets) :: { [string]: Preset }

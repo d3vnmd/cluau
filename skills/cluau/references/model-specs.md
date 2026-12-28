@@ -284,3 +284,6 @@ selection next to the `.blend` file. It never saves or changes the `.blend` file
 | Walk-through or stuck collisions | Box or Hull on a concave mesh | Default or PreciseConvexDecomposition |
 | Kit pieces each cost a draw call | each piece imported separately | import once, duplicate (§8) |
 | Distant buildings pop out | streamed out with no LOD | SLIM on static models under ~64 studs |
+| `model_check.py`: "damaged or unsupported … file", "truncated", "header says … bytes" | the upload/copy cut the file short, a text-mode transfer mangled a binary FBX, or another tool wrote an invalid file | re-export from the DCC tool and copy it as binary; if it persists, export `.glb` instead |
+| `model_check.py`: "NaN/infinite vertex positions" or "a face uses vertex N" | degenerate geometry from a broken modifier, a failed boolean, or a buggy exporter | apply modifiers, Mesh › Clean Up › Merge by Distance / Delete Loose, re-export; Studio rejects these files too |
+| glTF texture or buffer "not found" though the file is there | it sits in another folder, or the name was changed after export | keep `.bin`/textures next to the `.gltf` (spaces are fine: URIs are percent-decoded), or export `.glb` |

@@ -1,6 +1,6 @@
 # Audio & Animation — Feel, Mixing, Characters
 
-> Last verified: 2026-12-27 against Roblox/creator-docs (Audio API objects, Animator, AnimationTrack, IKControl). Templates: `templates/client/AudioController.luau`.
+> Last verified: 2026-12-28 against Roblox/creator-docs (Audio API objects incl. AudioPlayer regions/IsReady and AudioAnalyzer, Animator, AnimationTrack, IKControl). Templates: `templates/client/AudioController.luau`.
 
 ## Contents
 1. Audio API in one page
@@ -18,14 +18,17 @@ Graph model — sources → processing → outputs, connected by `Wire` (`Source
 
 | Role | Objects |
 |---|---|
-| Sources | `AudioPlayer` (`Asset`, `Looping`, `PlaybackSpeed`, `TimePosition`, `Volume`, `:Play()`, `:Stop()`, `Ended`), `AudioTextToSpeech`, `AudioDeviceInput` (voice) |
+| Sources | `AudioPlayer` (`Asset` — not the deprecated `AssetId`, CL029 — `Looping`, `PlaybackSpeed`, `TimePosition`, `Volume`, `:Play()`, `:Stop()`, `Ended`, `Looped`), `AudioTextToSpeech`, `AudioDeviceInput` (voice) |
 | Processing | `AudioFader` (bus volume), `AudioCompressor` (`Threshold` dB −60..0, `Ratio`, `Attack`/`Release` seconds, `MakeupGain`), `AudioEqualizer`, `AudioReverb`, … |
 | 3D | `AudioEmitter` (in a part/attachment; `DistanceAttenuation`) → heard by `AudioListener` (on camera or character) |
+| Analysis | `AudioAnalyzer` (`RmsLevel`, `PeakLevel`, `GetSpectrum()` with `SpectrumEnabled`) — music-reactive lights/UI, "too loud" meters |
 | Output | `AudioDeviceOutput` (the player's speakers/headphones) |
 
 - 2D (UI, music): AudioPlayer → Wire → bus fader → … → AudioDeviceOutput.
 - 3D: AudioPlayer → Wire → AudioEmitter; AudioListener → Wire → bus → output.
 - `SoundService.DefaultListenerLocation`: `Character`/`Camera` makes the engine create a listener + device output for you; set `None` when you build your own graph (AudioController) to avoid hearing 3D audio twice.
+- Loading: `AutoLoad` (default) starts loading as soon as `Asset` is set; `IsReady` turns true once it's loaded and buffered — only then is `TimeLength` meaningful. Preload music in the loading screen; don't wait on `IsReady` in a click handler (play, and let it start late).
+- Regions: `PlaybackRegion` (seconds) plays a slice of a longer file; `LoopRegion` loops a section inside it (intro once, then loop the body) — one upload instead of two.
 - `Sound` is **not deprecated** and fine for simple cases; `SoundGroup` mixing is discouraged — use faders. Deprecated `Sound` members: `Pitch`, `MinDistance`, `MaxDistance`, `EmitterSize` → `PlaybackSpeed`, `RollOffMinDistance`, `RollOffMaxDistance`.
 
 **Debugging audio (Studio only):** viewport **Visualization Modes → Audio → Show sources** draws every `Sound`/`AudioEmitter` with its range (grey = silent, green = playing, yellow = near clipping, red = clipping; select one for its rolloff spheres, press F to frame it). **Window → Audio → Audio Activity Monitor** lists every playing node with live metering, including `PlayOnRemove`/`PlayLocalSound` copies — use it to find the sound that clips or the one that never stops.
@@ -42,12 +45,20 @@ Graph model — sources → processing → outputs, connected by `Wire` (`Source
 ## 3. Animation playback that doesn't break
 
 ```lua
-local animator = humanoid:FindFirstChildOfClass("Animator") :: Animator  -- never Humanoid:LoadAnimation
-local track = animator:LoadAnimation(animationInstance)                   -- load once per character, reuse
+-- Never Humanoid:LoadAnimation (CL030). The Animator can appear a frame after the Humanoid on a fresh character.
+local animator = humanoid:FindFirstChildOfClass("Animator") or humanoid:WaitForChild("Animator", 5)
+if not (animator and animator:IsA("Animator")) then
+	return
+end
+local track = animator:LoadAnimation(animationInstance) -- load once per character, reuse
 track.Priority = Enum.AnimationPriority.Action
-track:Play(0.1, 1, 1)   -- fadeTime, weight, speed
+track:Play(0.1, 1, 1) -- fadeTime, weight, speed
 track:Stop(0.15)
 ```
+
+Track lifecycle events: `Stopped` fires when playback finishes (the pose may still be fading out); `Ended` fires
+when the track has completely stopped moving anything — clean up or chain the next pose there; `DidLoop` fires
+each time a `Looped` track wraps. `KeyframeReached` is deprecated — use markers (§4).
 
 - Load tracks once per character (cache in a per-character table cleaned on `CharacterRemoving`); don't load every time you play.
 - Animations play for everyone only if **owned by the game's owner** (user or group). Group games: publish animations under the group.
@@ -69,6 +80,17 @@ track:Stop(0.15)
 - The **Character Controller Library** (`require("@rbx/AvatarAbilities")`) is Roblox's recommended controller for new games. Dec 2026 changes: ability definitions use **`Configuration`** (not `Config`) and callbacks read `abilityCtx.Configuration`; set `TrackUIState = true` to publish a `UIState` attribute (`AvatarAbilities.UIState.Hidden/Disabled/Normal/Active` = 0–3) that touch buttons read via `AvatarAbilities.getAbilitySyncedStateForCharacter()` + `GetAttributeChangedSignal("UIState")`; `GetUIStateOverride(managerCtx, abilityCtx, uiState)` can show cooldowns (read-only, return `uiState` unchanged otherwise). Built-in Jumping, Sprinting and Crouching already track it. Object-interaction abilities are in Studio beta.
 - Custom rigs: bones with ≤ 4 influences per vertex; root at origin (assets-pipeline.md).
 
+## 5b. Feel: the 100 ms rules
+
+- Input → visible response in the same frame on the client (animation start, UI press, sound) — the server
+  confirms later; never wait for a round trip before giving feedback.
+- Hits: 2–4 frames of hit-stop (`AdjustSpeed(0)` on both tracks, then back), a short camera nudge (off under
+  Reduced Motion), and the impact sound on the marker frame, not on the click.
+- Footsteps from markers on the walk/run cycles, with the material under the feet (`Humanoid.FloorMaterial`)
+  picking the sound set; pitch ±4 %.
+- Sound priority: never more than ~3 copies of the same SFX at once — skip or steal the oldest (crowds of coins
+  turn into noise and clipping).
+
 ## 6. Checklist
 
 - [ ] Animator, not Humanoid, loads tracks; tracks cached per character and cleaned on respawn.
@@ -76,3 +98,6 @@ track:Stop(0.15)
 - [ ] Markers drive client effects; server owns damage timing.
 - [ ] Audio buses + compressor; volumes from saved settings; pitch variation on repeated SFX.
 - [ ] `DefaultListenerLocation` consistent with how listeners are created.
+- [ ] `AudioPlayer.Asset` (not `AssetId`); long music preloaded; intro/loop via `PlaybackRegion`/`LoopRegion`.
+- [ ] Cleanup on `Ended` (not `Stopped`) when the next pose must not pop.
+- [ ] Repeated SFX capped (~3 voices each); the mix checked in the Audio Activity Monitor with nothing clipping.

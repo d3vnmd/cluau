@@ -170,7 +170,7 @@ Core component set (implemented in `templates/ui/Components.luau`):
 - `IconButton` (square, tooltip on hover/gamepad focus)
 - `Panel` (surface, padding, optional title + close)
 - `Label` (type token, color token, wrap)
-- `Modal` (scrim, focus trap, Escape/ButtonB to close, restores previous selection)
+- `Modal` (scrim, focus trap, ButtonB/close button/scrim to close, restores previous selection, fits the screen: width-fit scale + scrolling body, never below `Theme.TouchMinScale` on touch; `Components.ModalStackChanged` → `InputController.SetMenuOpen`)
 - `ProgressBar` (fill tween, optional segmented)
 - `Toast` (stacked, auto-dismiss, max 3 visible)
 - `Tabs` (keyboard/gamepad navigable)
@@ -178,11 +178,13 @@ Core component set (implemented in `templates/ui/Components.luau`):
 
 ## 6. Input parity
 
-- Detect current input: `UserInputService:GetLastInputType()` + `LastInputTypeChanged`; map to `"KeyboardMouse" | "Touch" | "Gamepad"`. Swap prompts ("[E]" / tap icon / "Ⓧ" glyph image) and hide hover-only affordances on touch.
+- Detect current input with `UserInputService.PreferredInput` (`KeyboardAndMouse` / `Gamepad` / `Touch`, plus an else fallback) and rerun on `GetPropertyChangedSignal("PreferredInput")` — it accounts for a phone with a Bluetooth pad or a tablet with a keyboard, which `TouchEnabled`/`LastInputType` guessing gets wrong (lint CL028). Screen class: `GuiService.ViewportDisplaySize` (Small/Medium/Large), not `IsTenFootInterface`. Map to `"KeyboardMouse" | "Touch" | "Gamepad"`. Swap prompts ("[E]" / tap icon / "Ⓧ" glyph image) and hide hover-only affordances on touch.
 - Input Action System: one `InputContext` per mode (gameplay, menu) in ReplicatedStorage; glyphs via `InputActionLabel` or `UserInputService:GetImageForKeyCode`; switch contexts when menus open so gameplay actions don't fire behind UI.
 - Touch: hit areas ≥ 44 px (reference) — enlarge invisible hit frame if the visual is smaller. Keep critical buttons out of the bottom-left (thumbstick) and bottom-right (jump) zones. Use `ContextActionService:BindAction(name, fn, true, ...)` for mobile action buttons, then `SetPosition`/`SetImage`.
 - Gamepad: on opening a screen set `GuiService.SelectedObject` to the primary button; `Selectable = true` on interactive elements, `false` on decorative; define `NextSelectionUp/Down/Left/Right` when layouts are irregular; `SelectionGroup = true` on containers; close with `ButtonB`.
-- Keyboard: Escape closes modals; number keys for hotbars; show keybinds in tooltips.
+- Keyboard: Escape opens the Roblox menu — don't rely on it for your own UI; close with the key that opened the menu (e.g. M), a visible close button and the scrim. Number keys for hotbars; show keybinds in tooltips.
+- Touch scale: height-based scaling alone shrinks a 44 px target to ~27 px on a landscape phone (≈ 400 px tall). Keep `UIScale` ≥ `Theme.TouchMinScale` (0.9) on touch and let modal bodies scroll instead of shrinking.
+- Held inputs: when a menu context takes over, release every held gameplay intent (sprint, aim, charge) — a disabled context may never report `Released`.
 - VR: avoid essential text in screen corners; prefer `SurfaceGui` / `BillboardGui` panels in world for VR-specific UI.
 
 ## 7. HUD composition
@@ -243,7 +245,7 @@ Score each; fix anything that fails.
 7. Copy is specific to the game; no filler or "Welcome!"?
 8. Hover/pressed/disabled/selected states exist and look intentional?
 9. Works at 1280×720 and phone landscape with notch; nothing overlaps core UI?
-10. Fully navigable with gamepad; Escape/B closes; selection restored?
+10. Fully navigable with gamepad; B / close button / scrim close; selection restored; gameplay input off while open?
 11. Motion durations ≤ 0.35 s, purposeful, no Elastic/Bounce on panels?
 12. No gradients-for-decoration, no glass-on-glass, no neon glow unless the art direction calls for it?
 13. Feedback for every server action (pending → success/fail)?

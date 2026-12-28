@@ -6,6 +6,10 @@
 	Every interactive component has real states: default, hover (mouse only), pressed,
 	gamepad-selected, disabled, loading. No AutoButtonColor, no TextScaled, no inline colors.
 
+	Input kind follows UserInputService.PreferredInput (Roblox's replacement for LastInputType guessing):
+	hover only for keyboard/mouse, gamepad focus on modal open, and on touch the UI never scales below
+	Theme.TouchMinScale so 44 px hit targets stay tappable — modal bodies scroll instead of shrinking.
+
 	local Components = require(ReplicatedStorage.Shared.UI.Components)
 	local gui = Components.screen("Hud", Theme.Layer.Hud)
 	local buy = Components.button({ text = "Buy for 250", variant = "primary", parent = panel })
@@ -22,6 +26,7 @@ local RunService = game:GetService("RunService")
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Spring = require(script.Parent.Parent:WaitForChild("Spring"))
+local Format = require(script.Parent.Parent:WaitForChild("Format"))
 
 local Components = {}
 
@@ -58,30 +63,22 @@ end
 
 -- ─── input kind ────────────────────────────────────────────────────────────
 
-local function classify(inputType: Enum.UserInputType): InputKind?
-	if inputType == Enum.UserInputType.Touch then
+local function fromPreferred(): InputKind
+	local preferred = UserInputService.PreferredInput
+	if preferred == Enum.PreferredInput.Touch then
 		return "Touch"
-	elseif inputType.Name:sub(1, 7) == "Gamepad" then
+	elseif preferred == Enum.PreferredInput.Gamepad then
 		return "Gamepad"
-	elseif
-		inputType == Enum.UserInputType.Keyboard
-		or inputType == Enum.UserInputType.MouseButton1
-		or inputType == Enum.UserInputType.MouseButton2
-		or inputType == Enum.UserInputType.MouseMovement
-		or inputType == Enum.UserInputType.MouseWheel
-	then
-		return "KeyboardMouse"
 	end
-	return nil
+	return "KeyboardMouse" -- KeyboardAndMouse, and the fallback for any future value
 end
 
-local currentInput: InputKind = classify(UserInputService:GetLastInputType())
-	or (if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "Touch" else "KeyboardMouse")
+local currentInput: InputKind = fromPreferred()
 local inputChanged = Instance.new("BindableEvent")
 
-UserInputService.LastInputTypeChanged:Connect(function(inputType)
-	local kind = classify(inputType)
-	if kind and kind ~= currentInput then
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+	local kind = fromPreferred()
+	if kind ~= currentInput then
 		currentInput = kind
 		inputChanged:Fire(kind)
 	end
@@ -162,20 +159,54 @@ function Components.bindPreferredTransparency(target: GuiObject, base: number)
 	end)
 end
 
---- Adds a UIScale to `target` that follows the viewport height (design in 1080p reference pixels).
+local function viewportSize(): Vector2
+	local camera = workspace.CurrentCamera
+	return if camera then camera.ViewportSize else Vector2.new(1920, 1080)
+end
+
+--- The UI scale for the current screen and input: viewport height / 1080, clamped; never below
+--- Theme.TouchMinScale on touch (tap targets), never above Theme.MaxScale.
+function Components.uiScale(): number
+	local minimum = if currentInput == "Touch" then math.max(Theme.MinScale, Theme.TouchMinScale) else Theme.MinScale
+	return math.clamp(viewportSize().Y / Theme.ReferenceHeight, minimum, math.max(minimum, Theme.MaxScale))
+end
+
+--- Calls `callback` now and whenever the viewport size, the current camera or the input kind changes.
+--- Returns a disconnect function. (workspace.CurrentCamera can be replaced; this follows the new one.)
+function Components.onScreenChanged(callback: () -> ()): () -> ()
+	local cameraConnection: RBXScriptConnection? = nil
+	local function watchCamera()
+		if cameraConnection then
+			cameraConnection:Disconnect()
+			cameraConnection = nil
+		end
+		local camera = workspace.CurrentCamera
+		if camera then
+			cameraConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(callback)
+		end
+		callback()
+	end
+	local cameraSwap = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
+	local inputSwap = inputChanged.Event:Connect(callback)
+	watchCamera()
+	return function()
+		cameraSwap:Disconnect()
+		inputSwap:Disconnect()
+		if cameraConnection then
+			cameraConnection:Disconnect()
+			cameraConnection = nil
+		end
+	end
+end
+
+--- Adds a UIScale to `target` that follows Components.uiScale() (design in 1080p reference pixels).
 function Components.autoScale(target: GuiObject): UIScale
 	local scale = Instance.new("UIScale")
 	scale.Parent = target
-	local camera = workspace.CurrentCamera
-	local function update()
-		local viewport = camera.ViewportSize
-		scale.Scale = math.clamp(viewport.Y / Theme.ReferenceHeight, Theme.MinScale, Theme.MaxScale)
-	end
-	update()
-	local connection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(update)
-	target.Destroying:Connect(function()
-		connection:Disconnect()
+	local stop = Components.onScreenChanged(function()
+		scale.Scale = Components.uiScale()
 	end)
+	target.Destroying:Connect(stop)
 	return scale
 end
 
@@ -349,7 +380,8 @@ end
 
 --- Total height a button occupies (face + depth), for laying out fixed-size cells around it.
 function Components.buttonHeight(size: ButtonSize?): number
-	return HEIGHTS[size or "md"] + (if buttonShadowKind() == "none" then 0 else Theme.Shape.ShadowOffset)
+	local key: ButtonSize = size or "md"
+	return HEIGHTS[key] + (if buttonShadowKind() == "none" then 0 else Theme.Shape.ShadowOffset)
 end
 
 function Components.button(props: ButtonProps): Button
@@ -446,6 +478,14 @@ function Components.button(props: ButtonProps): Button
 		parent = face,
 	})
 	label.Name = "Text"
+	if props.fill or props.width then
+		-- Fixed-width buttons: the label takes the room left by the icon and truncates instead of overflowing.
+		local iconRoom = if props.icon then TEXT_SIZES[size] + 6 + Theme.Space.SM else 0
+		label.AutomaticSize = Enum.AutomaticSize.None
+		label.Size = UDim2.new(1, -iconRoom, 1, 0)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		label.TextTruncate = Enum.TextTruncate.AtEnd
+	end
 	-- Cartoon styles outline light text on colored faces (reads on any background, the "sticker" look).
 	local textStroke: UIStroke? = nil
 	if style == "chunky" and luminance(textColor) > 0.6 then
@@ -474,6 +514,7 @@ function Components.button(props: ButtonProps): Button
 
 	local enabled, loading, hovered, pressed = true, false, false, false
 	local labelText = props.text
+	local loadingText: string? = nil
 
 	local function setFaceColor(color: Color3, transparency: number, lit: boolean)
 		if gloss and not lit then
@@ -590,19 +631,29 @@ function Components.button(props: ButtonProps): Button
 		face = face,
 		setEnabled = function(value: boolean)
 			enabled = value
+			if not value then
+				-- A press or hover in flight must not survive a disable (it would show on re-enable).
+				hovered, pressed = false, false
+			end
 			applyInteractable()
 			render()
 		end,
-		setLoading = function(loadingText: string?)
-			loading = loadingText ~= nil
-			local shown = loadingText or labelText
+		setLoading = function(text: string?)
+			loading = text ~= nil
+			loadingText = text
+			local shown = text or labelText
 			label.Text = if uppercase then string.upper(shown) else shown
+			if loading then
+				pressed = false
+			end
 			applyInteractable()
 			render()
 		end,
 		setText = function(text: string)
 			labelText = text
-			label.Text = if uppercase then string.upper(text) else text
+			if loadingText == nil then -- while loading, the loading text stays until setLoading(nil)
+				label.Text = if uppercase then string.upper(text) else text
+			end
 		end,
 	}
 
@@ -618,13 +669,16 @@ export type PanelProps = {
 	title: string?,
 	subtitle: string?,
 	onClose: (() -> ())?,
+	scroll: boolean?, -- body becomes a ScrollingFrame (modals use this so small screens scroll, not overflow)
 	parent: Instance?,
 }
 
 export type Panel = {
 	instance: Frame, -- root: position/scale/parent this
 	face: Frame, -- the visible surface
-	body: Frame, -- put content here (vertical list)
+	header: Frame?, -- title row (grows with a long title or a subtitle)
+	body: Frame | ScrollingFrame, -- put content here (vertical list)
+	bodyLimit: UISizeConstraint?, -- set MaxSize.Y to cap a scrolling body's height
 	closeButton: TextButton?,
 }
 
@@ -660,14 +714,28 @@ function Components.panel(props: PanelProps): Panel
 	root.SelectionGroup = true
 	Components.depth(root, Theme.Radius.MD)
 
+	-- Backstop: an invisible button behind the face. Frames don't reliably stop a click from reaching a button
+	-- underneath, so without it a tap on empty panel space falls through to a modal's click-to-close scrim.
+	local backstop = Instance.new("TextButton")
+	backstop.Name = "Backstop"
+	backstop.BorderSizePixel = 0
+	backstop.BackgroundTransparency = 1
+	backstop.AutoButtonColor = false
+	backstop.Selectable = false
+	backstop.Text = ""
+	backstop.Size = UDim2.fromScale(1, 1)
+	backstop.ZIndex = 0
+	backstop.Parent = root
+
 	local frame = Instance.new("Frame")
 	frame.BorderSizePixel = 0
 	frame.Name = "Face"
 	frame.ZIndex = 1
 	frame.Size = UDim2.new(1, 0, 0, 0)
 	frame.AutomaticSize = Enum.AutomaticSize.Y
-	Components.bindPreferredTransparency(frame, 0)
 	frame.BackgroundColor3 = Theme.Color.Surface
+	frame.BackgroundTransparency = 0
+	Components.bindPreferredTransparency(frame, 0)
 	corner(frame, Theme.Radius.MD)
 	local chunky = Theme.Shape.ButtonStyle == "chunky"
 	stroke(frame, if chunky then Theme.Color.BorderStrong else Theme.Color.Border, if chunky then Theme.Stroke.Bold else Theme.Stroke.Thin)
@@ -675,42 +743,49 @@ function Components.panel(props: PanelProps): Panel
 	listLayout(frame, Enum.FillDirection.Vertical, Theme.Space.LG)
 	frame.Parent = root
 
+	local header: Frame? = nil
 	local closeButton: TextButton? = nil
 	if props.title then
-		local header = Instance.new("Frame")
-		header.BorderSizePixel = 0
-		header.Name = "Header"
-		header.BackgroundTransparency = 1
-		header.Size = UDim2.new(1, 0, 0, Theme.HitTarget)
-		header.LayoutOrder = 0
-		header.Parent = frame
+		local row = Instance.new("Frame")
+		row.BorderSizePixel = 0
+		row.Name = "Header"
+		row.BackgroundTransparency = 1
+		-- Offset height = minimum; AutomaticSize grows it when the title wraps or a subtitle is present.
+		row.Size = UDim2.new(1, 0, 0, Theme.HitTarget)
+		row.AutomaticSize = Enum.AutomaticSize.Y
+		row.LayoutOrder = 0
+		row.Parent = frame
+		header = row
 
+		local reserve = if props.onClose then Theme.HitTarget + Theme.Space.SM else 0
 		local titles = Instance.new("Frame")
 		titles.BorderSizePixel = 0
 		titles.Name = "Titles"
 		titles.BackgroundTransparency = 1
-		titles.Size = UDim2.new(1, -(Theme.HitTarget + Theme.Space.SM), 1, 0)
-		titles.Parent = header
+		titles.Size = UDim2.new(1, -reserve, 0, Theme.HitTarget)
+		titles.AutomaticSize = Enum.AutomaticSize.Y
+		titles.Parent = row
 		local titleLayout = listLayout(titles, Enum.FillDirection.Vertical, Theme.Space.XXS)
 		titleLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 
-		Components.label({ text = props.title, font = Theme.Font.Heading, size = Theme.TextSize.Title, layoutOrder = 1, parent = titles })
+		Components.label({ text = props.title, font = Theme.Font.Heading, size = Theme.TextSize.Title, wrap = true, layoutOrder = 1, parent = titles })
 		if props.subtitle then
 			Components.label({
 				text = props.subtitle,
 				size = Theme.TextSize.Caption,
 				color = Theme.Color.TextMuted,
+				wrap = true,
 				layoutOrder = 2,
 				parent = titles,
 			})
 		end
 
 		if props.onClose then
-			local close = Components.button({ text = "", variant = "secondary", size = "sm", width = Theme.HitTarget, parent = header })
+			local close = Components.button({ text = "", variant = "secondary", size = "sm", width = Theme.HitTarget, parent = row })
 			local inst = close.instance
 			inst.Name = "CloseButton"
-			inst.AnchorPoint = Vector2.new(1, 0.5)
-			inst.Position = UDim2.new(1, 0, 0.5, 0)
+			inst.AnchorPoint = Vector2.new(1, 0)
+			inst.Position = UDim2.new(1, 0, 0, 0)
 			local facePadding = close.face:FindFirstChildOfClass("UIPadding")
 			if facePadding then
 				facePadding.PaddingLeft = UDim.new(0, 0)
@@ -749,18 +824,44 @@ function Components.panel(props: PanelProps): Panel
 		end
 	end
 
-	local body = Instance.new("Frame")
-	body.BorderSizePixel = 0
-	body.Name = "Body"
-	body.BackgroundTransparency = 1
-	body.Size = UDim2.new(1, 0, 0, 0)
-	body.AutomaticSize = Enum.AutomaticSize.Y
-	body.LayoutOrder = 1
-	body.Parent = frame
+	local body: Frame | ScrollingFrame
+	local bodyLimit: UISizeConstraint? = nil
+	if props.scroll then
+		local scroller = Instance.new("ScrollingFrame")
+		scroller.BorderSizePixel = 0
+		scroller.Name = "Body"
+		scroller.BackgroundTransparency = 1
+		scroller.Size = UDim2.new(1, 0, 0, 0)
+		scroller.AutomaticSize = Enum.AutomaticSize.Y -- hugs short content; bodyLimit caps it, then it scrolls
+		scroller.CanvasSize = UDim2.new()
+		scroller.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		scroller.ScrollingDirection = Enum.ScrollingDirection.Y
+		scroller.ScrollBarThickness = 6
+		scroller.ScrollBarImageColor3 = Theme.Color.BorderStrong
+		scroller.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
+		scroller.Selectable = false
+		scroller.LayoutOrder = 1
+		local limit = Instance.new("UISizeConstraint")
+		limit.MaxSize = Vector2.new(math.huge, math.huge)
+		limit.Parent = scroller
+		bodyLimit = limit
+		scroller.Parent = frame
+		body = scroller
+	else
+		local plain = Instance.new("Frame")
+		plain.BorderSizePixel = 0
+		plain.Name = "Body"
+		plain.BackgroundTransparency = 1
+		plain.Size = UDim2.new(1, 0, 0, 0)
+		plain.AutomaticSize = Enum.AutomaticSize.Y
+		plain.LayoutOrder = 1
+		plain.Parent = frame
+		body = plain
+	end
 	listLayout(body, Enum.FillDirection.Vertical, Theme.Space.MD)
 
 	root.Parent = props.parent
-	return { instance = root, face = frame, body = body, closeButton = closeButton }
+	return { instance = root, face = frame, header = header, body = body, bodyLimit = bodyLimit, closeButton = closeButton }
 end
 
 -- ─── modal ─────────────────────────────────────────────────────────────────
@@ -774,13 +875,40 @@ export type Modal = {
 }
 
 local modalCount = 0
+local openModals: { Modal } = {} -- in opening order; the last one is on top
+local modalStackChanged = Instance.new("BindableEvent")
 
-function Components.modal(name: string, props: { width: number, title: string, subtitle: string? }): Modal
+--- Fires with the number of open modals whenever one opens or closes. Wire it to your input contexts so
+--- gameplay actions don't fire behind menus: InputController.SetMenuOpen(count > 0).
+Components.ModalStackChanged = modalStackChanged.Event
+
+local externalBack = false
+
+--- Call with true when your input layer (InputController's CloseMenu action) closes modals through
+--- Components.closeTopModal(). Modals then stop binding gamepad B themselves, so one press closes one modal.
+function Components.setExternalBackInput(enabled: boolean)
+	externalBack = enabled
+end
+
+function Components.openModalCount(): number
+	return #openModals
+end
+
+--- Closes the top-most open modal (for a "Back"/"Close" input action). Returns false if none was open.
+function Components.closeTopModal(): boolean
+	local top = openModals[#openModals]
+	if top == nil then
+		return false
+	end
+	top.close()
+	return true
+end
+
+function Components.modal(name: string, props: { width: number, title: string, subtitle: string?, scroll: boolean? }): Modal
 	modalCount += 1
 	local actionName = `CloseModal_{name}_{modalCount}`
 	local gui = Components.screen(name, Theme.Layer.Modal)
-	gui.ScreenInsets = Enum.ScreenInsets.None
-	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None -- the scrim covers notches too; the panel is centered and fitted
 	gui.Enabled = false
 
 	local scrim = Instance.new("TextButton") -- clicking outside closes
@@ -802,19 +930,51 @@ function Components.modal(name: string, props: { width: number, title: string, s
 		width = props.width,
 		title = props.title,
 		subtitle = props.subtitle,
+		scroll = props.scroll ~= false,
 		onClose = function()
 			modal.close()
 		end,
 		parent = gui,
 	})
 	panel.instance.ZIndex = 2 -- always above the click-to-close scrim (Sibling ZIndex), never relying on child order
-	local panelScale = Components.autoScale(panel.instance) -- also follows viewport resizes while open
-	local baseScale = panelScale.Scale
+	local panelScale = Instance.new("UIScale")
+	panelScale.Parent = panel.instance
+
+	-- Fit: the touch-aware UI scale, but never wider than the screen. Height is handled by scrolling the
+	-- body (shrinking would push tap targets under 44 px on phones).
+	local function fitScale(): number
+		local viewport = viewportSize()
+		local widthFit = (viewport.X - 2 * Theme.ScreenMargin) / (props.width + 2 * Theme.Stroke.Bold)
+		return math.max(0.3, math.min(Components.uiScale(), widthFit))
+	end
+	local function fitBody(scaleValue: number)
+		local limit = panel.bodyLimit
+		if limit == nil then
+			return
+		end
+		local available = viewportSize().Y / scaleValue - 2 * Theme.ScreenMargin / scaleValue
+		local header = panel.header
+		local headerHeight = 0
+		if header then
+			-- Measured height in reference px (AbsoluteSize includes the current UIScale); HitTarget before layout.
+			headerHeight = math.max(Theme.HitTarget, header.AbsoluteSize.Y / math.max(panelScale.Scale, 0.01)) + Theme.Space.LG
+		end
+		local chrome = Theme.Space.XL * 2 + headerHeight + Theme.Shape.ShadowOffset
+		limit.MaxSize = Vector2.new(math.huge, math.max(Theme.HitTarget * 2, available - chrome))
+	end
+	local baseScale = fitScale()
+	Components.onScreenChanged(function()
+		baseScale = fitScale()
+		fitBody(baseScale)
+		if isOpen then
+			panelScale.Scale = baseScale
+		end
+	end)
 
 	-- Gamepad focus goes to the first real action in the body, falling back to the close button.
 	local function firstSelectable(): GuiObject?
 		for _, descendant in panel.body:GetDescendants() do
-			if descendant:IsA("GuiButton") and descendant.Selectable and descendant.Visible then
+			if descendant:IsA("GuiButton") and descendant.Selectable and descendant.Visible and descendant.Interactable then
 				return descendant
 			end
 		end
@@ -832,8 +992,11 @@ function Components.modal(name: string, props: { width: number, title: string, s
 				return
 			end
 			isOpen = true
+			table.insert(openModals, modal)
+			modalStackChanged:Fire(#openModals)
 			gui.Enabled = true
-			baseScale = math.clamp(workspace.CurrentCamera.ViewportSize.Y / Theme.ReferenceHeight, Theme.MinScale, Theme.MaxScale)
+			baseScale = fitScale()
+			fitBody(baseScale)
 			panelScale.Scale = baseScale * 0.94
 			panel.instance.Position = UDim2.new(0.5, 0, 0.5, 16)
 			Components.tween(scrim, Theme.Motion.PanelIn, { BackgroundTransparency = 0.45 }, "fade")
@@ -844,18 +1007,27 @@ function Components.modal(name: string, props: { width: number, title: string, s
 			if currentInput == "Gamepad" then
 				GuiService.SelectedObject = firstSelectable()
 			end
-			ContextActionService:BindActionAtPriority(actionName, function(_, state)
-				if state == Enum.UserInputState.Begin then
-					modal.close()
-				end
-				return Enum.ContextActionResult.Sink
-			end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Escape, Enum.KeyCode.ButtonB)
+			-- Gamepad B closes. (Escape is reserved by the Roblox menu and never reaches the game; keyboard and
+			-- touch players use the close button or the scrim.)
+			if not externalBack then
+				ContextActionService:BindActionAtPriority(actionName, function(_, state)
+					if state == Enum.UserInputState.Begin then
+						modal.close()
+					end
+					return Enum.ContextActionResult.Sink
+				end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.ButtonB)
+			end
 		end,
 		close = function()
 			if not isOpen then
 				return
 			end
 			isOpen = false
+			local index = table.find(openModals, modal)
+			if index then
+				table.remove(openModals, index)
+			end
+			modalStackChanged:Fire(#openModals)
 			ContextActionService:UnbindAction(actionName)
 			Components.tween(scrim, Theme.Motion.PanelOut, { BackgroundTransparency = 1 }, "fade")
 			Components.tween(panel.instance, Theme.Motion.PanelOut, { Position = UDim2.new(0.5, 0, 0.5, 12) }, "move")
@@ -963,25 +1135,9 @@ function Components.toast(text: string, kind: ("info" | "success" | "error")?)
 	end)
 end
 
--- ─── number formatting (tabular-looking, no jitter) ────────────────────────
+-- ─── number formatting (pure logic lives in Shared/Format, unit-tested) ─────
 
-local SUFFIXES = { "", "K", "M", "B", "T", "Qa", "Qi" }
-
-function Components.formatNumber(n: number): string
-	if n < 0 then
-		return "-" .. Components.formatNumber(-n)
-	end
-	if n < 10_000 then
-		local whole = tostring(math.floor(n))
-		return (whole:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
-	end
-	local index = 1
-	local value = n
-	while value >= 1000 and index < #SUFFIXES do
-		value /= 1000
-		index += 1
-	end
-	return string.format(if value < 100 then "%.1f%s" else "%.0f%s", value, SUFFIXES[index])
-end
+--- "9,999", "12.5K", "1.0M" — never "1000K", "nan" or "inf". See Format.luau.
+Components.formatNumber = Format.number
 
 return Components

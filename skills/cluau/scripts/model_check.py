@@ -25,6 +25,7 @@ import math
 import os
 import struct
 import sys
+import urllib.parse
 import zlib
 from dataclasses import dataclass, field
 from typing import Any, Iterable
@@ -55,6 +56,9 @@ BODY_GROUPS: dict[str, tuple[int, tuple[str, ...]]] = {
     "RightLeg": (1248, ("RightUpperLeg", "RightLowerLeg", "RightFoot")),
 }
 BODY_TOTAL = 10_742
+MAX_FBX_ARRAY_BYTES = 512 * 1024 * 1024  # an array bigger than this is a damaged length, not geometry
+MAX_FBX_DEPTH = 64
+MAX_ACCESSOR_COUNT = 50_000_000  # far past any importable mesh; bigger means a damaged count
 
 SUPPORTED_IMAGES = {"png", "jpg", "tga", "bmp"}
 
@@ -263,11 +267,17 @@ def open_edge_count(positions: list[tuple[float, float, float]], polygons: list[
     weld: dict[tuple[int, int, int], int] = {}
     ids = []
     for p in positions:
+        if not all(math.isfinite(c) for c in p):
+            raise ModelError("mesh has NaN/infinite vertex positions — Studio rejects it; apply transforms and re-export")
         key = (round(p[0] * 1e4), round(p[1] * 1e4), round(p[2] * 1e4))
         ids.append(weld.setdefault(key, len(weld)))
     counts: dict[tuple[int, int], int] = {}
+    count = len(ids)
     for poly in polygons:
         n = len(poly)
+        for index in poly:
+            if not 0 <= index < count:
+                raise ModelError(f"a face uses vertex {index} but the mesh has {count} vertices — damaged export")
         for k in range(n):
             a, b = ids[poly[k]], ids[poly[(k + 1) % n]]
             if a == b:
@@ -473,11 +483,16 @@ class Gltf:
                 raise ModelError(f"GLB version {version} is not supported (need glTF 2.0)")
             off = 12
             doc = None
-            while off + 8 <= min(length, len(raw)):
+            if length > len(raw):
+                raise ModelError(f"GLB header says {length:,} bytes but the file has {len(raw):,} — truncated upload?")
+            while off + 8 <= length:
                 clen, ctype = struct.unpack("<II", raw[off:off + 8])
                 chunk = raw[off + 8:off + 8 + clen]
                 if ctype == 0x4E4F534A:
-                    doc = json.loads(chunk.decode("utf-8"))
+                    try:
+                        doc = json.loads(chunk.decode("utf-8"))
+                    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                        raise ModelError(f"GLB JSON chunk is damaged: {exc}") from exc
                 elif ctype == 0x004E4942:
                     self.bin_chunk = chunk
                 off += 8 + clen
@@ -507,7 +522,7 @@ class Gltf:
         elif uri.startswith("data:"):
             data = base64.b64decode(uri.split(",", 1)[1])
         else:
-            p = os.path.join(self.base, uri)
+            p = os.path.join(self.base, urllib.parse.unquote(uri))  # glTF URIs are percent-encoded ("my%20mesh.bin")
             if not os.path.isfile(p):
                 raise ModelError(f"external buffer {uri} not found next to the .gltf")
             with open(p, "rb") as f:
@@ -524,6 +539,8 @@ class Gltf:
     def accessor(self, index: int) -> list[tuple]:
         a = self.doc["accessors"][index]
         count = a["count"]
+        if not isinstance(count, int) or not 0 <= count <= MAX_ACCESSOR_COUNT:
+            raise ModelError(f"accessor {index} has count {count!r} — damaged file")
         fmt, size = COMPONENT[a["componentType"]]
         width = WIDTH[a["type"]]
         if "bufferView" not in a:
@@ -558,7 +575,7 @@ class Gltf:
         uri = image.get("uri", "")
         if uri.startswith("data:"):
             return base64.b64decode(uri.split(",", 1)[1]), True, None
-        p = resolve_texture_path(self.base, uri)
+        p = resolve_texture_path(self.base, urllib.parse.unquote(uri)) if uri else None
         if not p:
             return None, False, uri
         with open(p, "rb") as f:
@@ -766,17 +783,29 @@ def _fbx_binary(data: bytes) -> tuple[int, list[FNode]]:
         if t in arrays:
             count, encoding, clen = struct.unpack_from("<III", data, off)
             off += 12
+            if off + clen > len(data):
+                raise ModelError(f"FBX array at byte {off - 13} runs past the end of the file (truncated upload?)")
+            code, width = arrays[t]
+            want = count * width
+            if want > MAX_FBX_ARRAY_BYTES:
+                raise ModelError(f"FBX array at byte {off - 13} claims {count:,} values — damaged file")
             blob = data[off:off + clen]
             if encoding == 1:
-                blob = zlib.decompress(blob)
-            code, _ = arrays[t]
-            return list(struct.unpack("<" + code * count, blob[:count * struct.calcsize(code)])), off + clen
+                inflater = zlib.decompressobj()
+                blob = inflater.decompress(blob, want + 1)  # never inflate more than the header promises
+            elif encoding != 0:
+                raise ModelError(f"FBX array at byte {off - 13} has unknown encoding {encoding}")
+            if len(blob) != want:
+                raise ModelError(f"FBX array at byte {off - 13} holds {len(blob)} bytes, header says {want} — damaged file")
+            return list(struct.unpack(f"<{count}{code}", blob)), off + clen
         raise ModelError(f"unknown FBX property type {t!r} at byte {off - 1}")
 
-    def read_node(off: int) -> tuple[FNode | None, int]:
+    def read_node(off: int, depth: int = 0) -> tuple[FNode | None, int]:
         end, nprops, _plen = head.unpack_from(data, off)
         if end == 0:
             return None, off + null_len
+        if end <= off or end > len(data) or depth > MAX_FBX_DEPTH:
+            raise ModelError(f"damaged FBX node at byte {off} (bad end offset or nesting)")
         name_len = data[off + head.size]
         name = data[off + head.size + 1:off + head.size + 1 + name_len].decode("ascii", "replace")
         p = off + head.size + 1 + name_len
@@ -786,7 +815,7 @@ def _fbx_binary(data: bytes) -> tuple[int, list[FNode]]:
             props.append(value)
         children = []
         while p < end:
-            child, p = read_node(p)
+            child, p = read_node(p, depth + 1)
             if child is None:
                 break
             children.append(child)
@@ -814,6 +843,8 @@ def _fbx_ascii(text: str) -> tuple[int, list[FNode]]:
             i = n if j < 0 else j
         elif ch == '"':
             j = text.find('"', i + 1)
+            if j < 0:  # unterminated string (truncated file): find() → -1 would restart at byte 0 forever
+                raise ModelError(f"ASCII FBX ends inside a quoted string (byte {i}) — the file is truncated")
             tokens.append(("str", text[i + 1:j]))
             i = j + 1
         elif ch in "{}":
@@ -823,6 +854,8 @@ def _fbx_ascii(text: str) -> tuple[int, list[FNode]]:
             j = i + 1
             while j < n and text[j].isdigit():
                 j += 1
+            if j == i + 1:
+                raise ModelError(f"ASCII FBX array marker '*' without a count at byte {i}")
             tokens.append(("count", int(text[i + 1:j])))
             i = j
         else:
@@ -1154,17 +1187,27 @@ def transpose3(m: Mat) -> Mat:
     return out
 
 
+PARSE_ERRORS = (struct.error, IndexError, KeyError, ValueError, TypeError, AttributeError, OverflowError,
+                ZeroDivisionError, zlib.error, RecursionError, MemoryError, UnicodeError)
+
+
 def load(path: str) -> Model:
     ext = os.path.splitext(path)[1].lower()
     if not os.path.isfile(path):
         raise ModelError("file not found")
-    if ext == ".obj":
-        return read_obj(path)
-    if ext in (".gltf", ".glb"):
-        return read_gltf(path)
-    if ext == ".fbx":
-        return read_fbx(path)
-    raise ModelError(f"unsupported extension {ext or '(none)'}: use .fbx, .gltf, .glb or .obj")
+    readers = {".obj": read_obj, ".gltf": read_gltf, ".glb": read_gltf, ".fbx": read_fbx}
+    reader = readers.get(ext)
+    if reader is None:
+        raise ModelError(f"unsupported extension {ext or '(none)'}: use .fbx, .gltf, .glb or .obj")
+    try:
+        return reader(path)
+    except PARSE_ERRORS as err:
+        # A damaged or hand-edited file must produce a verdict, not a Python traceback.
+        # CLUAU_MODEL_DEBUG=1 re-raises so the reader itself can be fixed.
+        if os.environ.get("CLUAU_MODEL_DEBUG"):
+            raise
+        raise ModelError(f"damaged or unsupported {ext[1:].upper()} file ({type(err).__name__}: {str(err)[:120]}) — "
+                         "re-export it from the DCC tool") from err
 
 
 # --------------------------------------------------------------------------------------

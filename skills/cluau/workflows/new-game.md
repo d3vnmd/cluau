@@ -15,3 +15,6 @@
 9. **Art direction line + UI tokens** (ui-design-system.md) before the first screen.
 
 **Output:** design brief, economy table + sim result, ownership map, MVP plan, then code system by system.
+
+**Done when:** the brief, sim result and ownership map are agreed before code; each system was linted, reviewed
+and playtested as it landed; and the MVP plan's out-of-scope list is still out of scope.

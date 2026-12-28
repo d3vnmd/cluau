@@ -1,6 +1,7 @@
 # NPC AI — Pathfinding, Behavior, Scale
 
-> Last verified: 2026-12-27 against Roblox/creator-docs (PathfindingService, Path, PathfindingModifier, PathfindingLink, PathWaypoint). Template: `templates/server/NpcService.luau`.
+> Last verified: 2026-12-28 against Roblox/creator-docs (PathfindingService, Path incl. CheckOcclusionAsync/Unblocked,
+> PathfindingModifier, PathfindingLink, PathWaypoint, pathfinding guide limits & streaming). Template: `templates/server/NpcService.luau`.
 
 ## Contents
 1. Choose the right movement model
@@ -10,6 +11,7 @@
 5. Streaming and ownership
 6. Scaling to many NPCs
 7. Checklist
+8. Limits, debugging, perception
 
 ---
 
@@ -39,11 +41,12 @@ end
 Rules:
 - `ComputeAsync` yields and can error → `pcall`, and never compute on the same thread as a loop that drives other NPCs (spawn a thread, keep a per-NPC busy flag).
 - Check `path.Status`: `Success`, `ClosestNoPath`, `ClosestOutOfRange`, `NoPath`, `FailStartNotEmpty`, `FailFinishNotEmpty`.
-- React to `path.Blocked(blockedWaypointIndex)` — repath only if the blocked index is ahead of the current one. Disconnect the old path's connection when you replace it.
+- React to `path.Blocked(blockedWaypointIndex)` — repath only if the blocked index is ahead of the current one (paths also get blocked *behind* the agent). Disconnect the old path's connection when you replace it. `Unblocked` exists too but rarely needs handling for the same reason.
+- Before resuming an old path (after a stun, a cutscene, a door): `path:CheckOcclusionAsync(currentIndex)` returns the first blocked waypoint index, or −1 if the rest is clear — cheaper than recomputing. It errors for an index outside the waypoint range, so clamp it and `pcall` it.
 - `Humanoid:MoveTo` times out after ~8 s; re-issue per waypoint and don't rely on `MoveToFinished` alone.
 - Handle `Enum.PathWaypointAction.Jump` (`humanoid.Jump = true`) and `Custom` (from links — climbing, teleporters, boats).
 - Don't recompute every frame: repath on a timer (1–2 s while chasing), when blocked, or when the goal moved far.
-- Deprecated: `FindPathAsync`, `ComputeRawPathAsync`, `ComputeSmoothPathAsync`, `Path:GetPointCoordinates`.
+- Deprecated: `FindPathAsync`, `ComputeRawPathAsync`, `ComputeSmoothPathAsync`, `Path:GetPointCoordinates`, and `PathfindingService.EmptyCutoff` (legacy voxel system; unused by today's navigation mesh).
 
 ## 3. Modifiers, links, costs
 
@@ -87,3 +90,31 @@ A small state machine beats ad-hoc `if`s:
 - [ ] Server-owned physics; server-side damage/cooldowns.
 - [ ] Repath conditions bounded (timer, blocked, goal moved).
 - [ ] NPCs removed from the registry when destroyed (CollectionService InstanceRemoved).
+- [ ] Goals within 3,000 studs line-of-sight of the start; long journeys split into legs.
+
+## 8. Limits, debugging, perception
+
+**Hard limits** (pathfinding guide): the straight-line distance start → goal must be ≤ **3,000 studs**; a
+computation can also stop at the **20,000-node** budget long before that in open worlds or mazes; waypoints below
+Y −65,536 or above 65,536 are ignored; a goal reachable only by jumping fails when `AgentCanJump = false`, and
+`AgentHeight` taller than every gap fails too. Symptoms: `NoPath` / `ClosestOutOfRange` — split the trip into
+legs (hub waypoints), or add `PathfindingLink`s.
+
+**Streaming:** the server sees the whole world, so server pathfinding is safe; streamed-in parts can block or
+unblock a path at any time, so keep the `Blocked` handler. Client-side pathing (rare: cosmetic pets) must aim at
+parts in a **Persistent** model and wait for `Workspace.PersistentLoaded`.
+
+**Debugging:** Visualization Options (top-right of the viewport) → **Navigation mesh** draws walkable areas and
+jump arrows; **Pathfinding modifiers** shows modifier labels. Turn both on before tuning `AgentRadius` — a doorway
+narrower than 2 × AgentRadius simply doesn't exist for the agent.
+
+**Perception that feels fair:**
+
+| Sense | Cheap check (server, at the 5–10 Hz decision tick) |
+|---|---|
+| Sight | distance ≤ AggroRange → field of view: `npcLook:Dot((target - npcPos).Unit) ≥ math.cos(math.rad(FOV / 2))` → one `workspace:Raycast` for line of sight |
+| Hearing | sprint/jump/gunshot events post a "noise" (position, radius) to a short list; NPCs within the radius investigate the position, not the player |
+| Memory | keep `lastSeenPosition` + time; on losing sight, search there for a few seconds before Return |
+
+Order the checks cheapest first and stop early; never raycast to every player every frame. Give the player a
+tell before detection completes (a rising meter or a sound) — instant detection reads as cheating.

@@ -98,7 +98,7 @@ end
 
 -- Flushes one pending table. Entries are removed only AFTER a successful write (minus what was written),
 -- so a shutdown mid-flush or a failed write never loses or double-counts wins.
-local inFlight: { [any]: { [number]: boolean } } = {} -- per pending table: userIds currently being written
+local inFlight: { [any]: { [number]: true? } } = {} -- per pending table: userIds currently being written
 
 local function flushTable(pendingTable: { [number]: number }, write: (number, number) -> boolean, onlyUserId: number?)
 	local busy = inFlight[pendingTable]

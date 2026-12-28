@@ -38,12 +38,12 @@ type ActionSpec = {
 }
 
 -- Escape is reserved by Roblox's own menu, and Backspace would fire while typing in a TextBox.
--- Close menus with gamepad B or the on-screen close button.
+-- Close menus with gamepad B, the key that opened them (M), or the on-screen close button.
 local ACTIONS: { ActionSpec } = {
 	{ name = "Sprint", displayName = "Sprint", context = "Gameplay", keys = { Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3 } },
 	{ name = "Interact", displayName = "Interact", context = "Gameplay", keys = { Enum.KeyCode.E, Enum.KeyCode.ButtonX } },
 	{ name = "ToggleMenu", displayName = "Menu", context = "Gameplay", keys = { Enum.KeyCode.M, Enum.KeyCode.ButtonY } },
-	{ name = "CloseMenu", displayName = "Close", context = "Menu", keys = { Enum.KeyCode.ButtonB } },
+	{ name = "CloseMenu", displayName = "Close", context = "Menu", keys = { Enum.KeyCode.ButtonB, Enum.KeyCode.M } },
 }
 
 local CONTEXT_PRIORITY: { [ContextName]: number } = { Gameplay = 1000, Menu = 2000 }
@@ -52,6 +52,11 @@ local InputController = {}
 
 local contexts: { [ContextName]: InputContext } = {}
 local actions: { [string]: InputAction } = {}
+local menuOpen = false
+local menuChanged = Instance.new("BindableEvent")
+
+--- Fires (open: boolean) when the Menu context takes over or hands back input.
+InputController.MenuChanged = menuChanged.Event
 
 local function getOrCreate(parent: Instance, className: string, name: string): Instance
 	local existing = parent:FindFirstChild(name)
@@ -119,8 +124,17 @@ end
 
 --- Switches between gameplay and menu input. Call from your UI controller when a modal opens/closes.
 function InputController.SetMenuOpen(open: boolean)
+	if open == menuOpen then
+		return
+	end
+	menuOpen = open
 	contexts.Gameplay.Enabled = not open
 	contexts.Menu.Enabled = open
+	menuChanged:Fire(open)
+end
+
+function InputController.IsMenuOpen(): boolean
+	return menuOpen
 end
 
 --- Lets an on-screen GuiButton drive an action on touch devices.
@@ -154,6 +168,13 @@ function InputController.Start()
 	end)
 	InputController.Released("Sprint"):Connect(function()
 		sprintRemote:FireServer(false)
+	end)
+	-- A held key whose context gets disabled may never report Released: end every held intent when a menu
+	-- opens, or the player keeps sprinting (or charging, aiming…) behind the shop.
+	InputController.MenuChanged:Connect(function(open: boolean)
+		if open then
+			sprintRemote:FireServer(false)
+		end
 	end)
 end
 

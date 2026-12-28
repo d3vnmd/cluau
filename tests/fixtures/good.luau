@@ -62,3 +62,29 @@ print(length, halfway, MAX_PETS)
 -- Non-character joints keep C0/C1 (welds, vehicles, custom rigs).
 local seatWeld = Instance.new("Weld")
 seatWeld.C0 = CFrame.new(0, 1, 0)
+
+-- PreferredInput is the supported way to switch prompts and hover affordances (never flagged)
+local UserInputServiceForPrompts = game:GetService("UserInputService")
+local function promptKind(): string
+	local preferred = UserInputServiceForPrompts.PreferredInput
+	if preferred == Enum.PreferredInput.Gamepad then
+		return "gamepad"
+	elseif preferred == Enum.PreferredInput.Touch then
+		return "touch"
+	end
+	return "keyboard"
+end
+UserInputServiceForPrompts:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+	print(promptKind())
+end)
+
+-- AssetId on product info / asset tables is not the deprecated AudioPlayer property (never flagged)
+local productInfo = { AssetId = 0 }
+productInfo.AssetId = 42
+local playerData = { AssetId = 0 }
+playerData.AssetId = 7
+local themePlayer = Instance.new("AudioPlayer")
+themePlayer.Asset = "rbxassetid://1"
+if themePlayer.IsReady then
+	themePlayer:Play()
+end

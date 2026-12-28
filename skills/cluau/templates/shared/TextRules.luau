@@ -42,7 +42,7 @@ function TextRules.sanitize(raw: unknown, maxChars: number): (string?, Reason?)
 	if utf8.len(raw) == nil then
 		return nil, "encoding"
 	end
-	local parts: { string } = table.create(#raw)
+	local parts: { string } = {}
 	for _, codepoint in utf8.codes(raw) do
 		if isControl(codepoint) then
 			table.insert(parts, " ") -- newlines/tabs too: surfaces are single-line

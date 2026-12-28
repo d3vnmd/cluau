@@ -50,7 +50,10 @@ for _, entry in controllers do
 	local start = entry.module.Start
 	if start then
 		task.spawn(function()
-			local ok, err = xpcall(start, debug.traceback)
+			local err = "?"
+			local ok = xpcall(start, function(message: any)
+				err = debug.traceback(tostring(message), 2)
+			end)
 			if not ok then
 				warn(`[Main.client] {entry.name}.Start failed: {err}`)
 			end

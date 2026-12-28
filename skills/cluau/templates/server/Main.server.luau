@@ -63,7 +63,10 @@ for _, entry in services do
 	local start = entry.module.Start
 	if start then
 		task.spawn(function()
-			local ok, err = xpcall(start, debug.traceback)
+			local err = "?"
+			local ok = xpcall(start, function(message: any)
+				err = debug.traceback(tostring(message), 2)
+			end)
 			if not ok then
 				warn(`[Main] {entry.name}.Start failed: {err}`)
 			end

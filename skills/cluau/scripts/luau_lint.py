@@ -106,6 +106,10 @@ RULES: list[Rule] = [
       "R15 avatars use AnimationConstraint joints from 2027-02-18 (Avatar Joint Upgrade): Motor6D lookups find nothing and writing C0/C1 errors. Find joints by name, pose via `joint.Transform` in a client `PreSimulation` handler, `IKControl` for look-at, `CharacterBreakJointsOnDeath = false` for ragdolls. R6/custom Motor6D rigs are unaffected (`-- cluau-ignore CL026`)."),
     R("CL027", "info", "code", r":\s*CreateAsset(?:Version)?Async\s*\(",
       "Superseded (Dec 2026): `AssetService:CreatePlatformContentAsync(object, assetType, options)` returns `Content` pinned to the new version, publishes nested Editables, and raises structured errors (branch on `Code`; don't retry `UploadFailed` when `Retryable` is false). Keep `CreateAssetVersionAsync` only for new versions from Open Cloud Luau tasks, where `UpdateTarget` isn't supported yet."),
+    R("CL028", "info", "code", r"\bLastInputTypeChanged\b|:\s*GetLastInputType\s*\(|\.\s*(?:TouchEnabled|KeyboardEnabled)\b",
+      "Input guessing — for prompts, hover and layout branch on `UserInputService.PreferredInput` (`KeyboardAndMouse`/`Gamepad`/`Touch` + else) and rerun on `GetPropertyChangedSignal(\"PreferredInput\")`. A phone with a Bluetooth pad is Gamepad; a tablet with a keyboard is KeyboardAndMouse. Screen class: `GuiService.ViewportDisplaySize`."),
+    R("CL029", "warn", "code", r"\b\w*(?:[Aa]udio|[Mm]usic|[Ss]fx|[Ss]ound)\w*\s*\.\s*AssetId\s*=(?!=)",
+      "`AudioPlayer.AssetId` is deprecated — set `AudioPlayer.Asset` (a `rbxassetid://` string) or `AudioContent`; read `IsReady` before relying on `TimeLength`."),
     R("CL030", "error", "code", r"\b\w*[Hh]umanoid\w*\s*:\s*LoadAnimation\s*\(", "`Humanoid:LoadAnimation` is deprecated — use the `Animator` inside the Humanoid."),
     R("CL031", "error", "code", r"\b\w*[Cc]ontroller\w*\s*:\s*LoadAnimation\s*\(", "`AnimationController:LoadAnimation` is deprecated — use its `Animator`."),
     # ── input ─────────────────────────────────────────────────────────────────

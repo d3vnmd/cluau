@@ -1,6 +1,7 @@
 # VFX — Particles, Beams, Trails That Read Well and Run on Phones
 
-> Last verified: 2026-12-27 against Roblox/creator-docs (ParticleEmitter, Beam, Trail, Highlight).
+> Last verified: 2026-12-28 against Roblox/creator-docs (ParticleEmitter, Beam, Trail, Highlight, Light,
+> post-processing effects, GlobalWind).
 
 ## Contents
 1. Principles
@@ -10,6 +11,9 @@
 5. Replication: who emits?
 6. Performance budget
 7. Recipes
+8. Lighting & post-processing
+9. Client effect module (pooled, culled, Reduced Motion aware)
+10. Checklist
 
 ---
 
@@ -40,14 +44,17 @@
 
 ## 3. Flipbooks
 
-Animated textures over a particle's life: `FlipbookLayout` (grid size), `FlipbookMode` (Loop/OneShot/PingPong/Random), `FlipbookFramerate`, `FlipbookStartRandom`. One flipbook sheet replaces several emitters — cheaper and more readable (explosions, smoke puffs, sparks).
+Animated textures over a particle's life: `FlipbookLayout` (2×2, 4×4, 8×8, or `Custom` with `FlipbookSizeX`/`FlipbookSizeY`), `FlipbookMode` (Loop/OneShot/PingPong/Random), `FlipbookFramerate`, `FlipbookStartRandom`, `FlipbookBlendFrames` (linear crossfade between frames instead of an instant swap — smoother smoke at low frame counts). The docs' example: a 1024×1024 sheet in an 8×8 layout = 64 frames. One flipbook sheet replaces several emitters — cheaper and more readable (explosions, smoke puffs, sparks). `OneShot` plays the sheet once over each particle's lifetime, so match `Lifetime` to the animation.
+
+Wind: with `Drag > 0` and `WindAffectsDrag = true`, particles follow `Workspace.GlobalWind` — the same vector that moves terrain grass and dynamic clouds, so smoke, leaves and snow agree with the environment for free.
 
 ## 4. Beams, trails, highlights, light
 
-- `Beam` between two Attachments: lasers, tethers, auras; `TextureSpeed` for flow, `Segments` + `CurveSize0`/`CurveSize1` for arcs.
-- `Trail` on a moving Attachment pair: weapon swings, dashes, cosmetics (great monetizable cosmetic).
-- `Highlight`: outline/fill for interactables and targets. **Toggle `Enabled`** instead of creating/destroying (rebuild spikes); keep the count small.
-- `PointLight`/`SpotLight` flashes for impacts — very short, few at a time, `Shadows = false` on mobile-heavy scenes.
+- `Beam` between two Attachments: lasers, tethers, auras; `TextureSpeed` for flow, `Segments` + `CurveSize0`/`CurveSize1` for arcs, `Width0`/`Width1` for taper, `FaceCamera` so a flat beam never disappears edge-on.
+- `Trail` on a moving Attachment pair: weapon swings, dashes, cosmetics (great monetizable cosmetic). `Lifetime` sets how long segments live; `MinLength` stops new segments while the attachments barely move (no flicker when standing still); `MaxLength` (studs, 0 = unlimited) caps a dash streak; `WidthScale` tapers it; `FaceCamera` for ribbons.
+- Texture modes (Beam and Trail): `Stretch` repeats the texture `TextureLength` times over the whole length and stretches with it; `Wrap` tiles every `TextureLength` studs and stays put relative to the attachments; `Static` "stamps" the texture where it was rolled out (footprints, tire marks).
+- `Highlight`: outline/fill for interactables and targets. The client shows at most **255** Highlights at once; extra ones are silently ignored, and a **disabled Highlight still takes a slot**. Toggle `Enabled` for things that flicker on and off (hover, aim), but **destroy** a Highlight you won't show again. One Highlight on a Model covers all its parts. `DepthMode`: `AlwaysOnTop` for objectives seen through walls (teammates, quest target), `Occluded` for "this is interactable" outlines.
+- `PointLight`/`SpotLight`/`SurfaceLight` flashes for impacts — very short, few at a time; `Shadows` only on lights that need them (shadow-casting lights cost more, worst on phones).
 
 ## 5. Replication: who emits?
 
@@ -61,7 +68,8 @@ Animated textures over a particle's life: `FlipbookLayout` (grid size), `Flipboo
 - Pool emitters for frequent effects (one emitter per effect type, `Emit(n)` at a moved attachment) instead of cloning parts.
 - Cull by distance on the client (skip effects > ~150 studs away, reduce `Emit` counts at medium range).
 - Keep textures small (64–256 px) and shared across effects.
-- Destroy transient emitters after `Lifetime.Max` (or reuse them).
+- Destroy transient emitters after `Lifetime.Max` (or reuse them). A pooled emitter that should stop right now: `Enabled = false` then `:Clear()` removes the particles already alive.
+- Beams and Trails are cheap per instance but transparent: dozens of overlapping trails in a lobby are overdraw too — cap cosmetic trails per player and hide them beyond ~100 studs.
 
 ## 7. Recipes (starting values)
 
@@ -72,3 +80,112 @@ Animated textures over a particle's life: `FlipbookLayout` (grid size), `Flipboo
 | Level up | ring burst (Shape Disc, outward), Beam column 1 s, music sting, UI banner |
 | Danger zone | slow `Rate` 4–8 smoke, LightInfluence 1, red-tinted, ground decal pulse |
 | Rarity aura (Legendary) | low-rate sparkles (Rate 3–6) with rarity color; never on every common item |
+
+## 8. Lighting & post-processing
+
+Post-processing effects live in `Lighting` (or the Camera for per-player looks) and apply to the whole screen —
+they set the mood more cheaply than many local effects:
+
+| Effect | Use | Watch out |
+|---|---|---|
+| `BloomEffect` | glow on bright surfaces/neon/emissive particles | high `Intensity` washes out UI-like particles; tune with `LightEmission` |
+| `BlurEffect` | menus over gameplay, damage | never as a permanent filter; tween `Size`, reset on close |
+| `ColorCorrectionEffect` | brightness/contrast/saturation/tint for mood, hit flash, low-health desaturate | animate briefly; respect Reduced Motion for flashes |
+| `DepthOfFieldEffect` | cinematics, photo mode | in gameplay it hides information |
+| `SunRaysEffect` | outdoor mood | costs on low-end devices; subtle values |
+| `ColorGradingEffect` | `TonemapperPreset` Default (vivid, post-2019) or Retro (pre-2019 look; docs: keep lights ≤ 1.0 brightness for the full retro look) | pick once per art direction |
+
+`Atmosphere` (density, haze, glare) and the skybox set distance and time-of-day mood; change them on the client
+for zone transitions (tween over 1–2 s). Damage/heal flashes: tween a `ColorCorrectionEffect` for ≤ 0.2 s and
+skip it entirely when `GuiService.ReducedMotionEnabled` is on.
+
+## 9. Client effect module (pooled, culled, Reduced Motion aware)
+
+The server only says *what happened where*; each client decides whether and how much to show.
+
+```luau
+--!strict
+-- StarterPlayerScripts/Controllers/EffectsController (ModuleScript)
+local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local EffectsController = {}
+
+local FAR_STUDS = 150
+local templates = ReplicatedStorage:WaitForChild("Effects") -- Attachments holding pre-tuned emitters
+local anchor = Instance.new("Part") -- one invisible anchored carrier part for every pooled attachment
+anchor.Name = "EffectAnchor"
+anchor.Anchored = true
+anchor.CanCollide = false
+anchor.CanQuery = false
+anchor.CanTouch = false
+anchor.Transparency = 1
+anchor.Size = Vector3.one
+anchor.Parent = Workspace
+
+local pool: { [string]: Attachment } = {}
+
+local function carrier(kind: string): Attachment?
+	local existing = pool[kind]
+	if existing then
+		return existing
+	end
+	local template = templates:FindFirstChild(kind)
+	if not (template and template:IsA("Attachment")) then
+		warn(`[Effects] no effect template named {kind}`)
+		return nil
+	end
+	local made = template:Clone()
+	for _, emitter in made:GetDescendants() do
+		if emitter:IsA("ParticleEmitter") then
+			emitter.Enabled = false -- burst-only: Emit() drives it
+		end
+	end
+	made.Parent = anchor
+	pool[kind] = made
+	return made
+end
+
+--- Plays a burst effect at a world position. Distance-culled and scaled down at medium range.
+function EffectsController.Burst(kind: string, position: Vector3, count: number)
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local distance = (camera.CFrame.Position - position).Magnitude
+	if distance > FAR_STUDS then
+		return
+	end
+	local attachment = carrier(kind)
+	if not attachment then
+		return
+	end
+	attachment.WorldPosition = position
+	local scale = if distance > FAR_STUDS * 0.5 then 0.5 else 1
+	if GuiService.ReducedMotionEnabled then
+		scale *= 0.5
+	end
+	for _, emitter in attachment:GetDescendants() do
+		if emitter:IsA("ParticleEmitter") then
+			emitter:Emit(math.max(1, math.round(count * scale)))
+		end
+	end
+end
+
+return EffectsController
+```
+
+Moving one attachment and calling `Emit` is safe for overlapping bursts: particles already emitted stay where
+they were born (unless `LockedToPart` is on). Use one carrier per effect kind; give effects that must follow a
+moving target (auras, trails) their own attachment on that target instead.
+
+## 10. Checklist
+
+- [ ] Every effect explains a game event; the strongest effects are reserved for the rarest events.
+- [ ] Spawned on clients from one server event; the server never waits on or trusts an effect.
+- [ ] Pooled (`Emit` on a reused emitter), distance-culled, counts reduced at range and on Reduced Motion.
+- [ ] No flashing faster than ~3 times per second; shakes and flashes off under Reduced Motion.
+- [ ] Highlights: < 255 alive including disabled ones; destroyed when done.
+- [ ] Shadows only on lights that need them; textures ≤ 256 px and shared.
+- [ ] Tested on a phone in the busiest scene (lobby with 20+ players' cosmetics).

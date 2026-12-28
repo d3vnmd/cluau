@@ -110,7 +110,7 @@ local TEMPLATE = table.freeze({
 
 Stored value:
 
-```lua
+```text
 {
 	Data = { ... },          -- the profile
 	Lock = { JobId = "...", Time = 1700000000 } | nil,

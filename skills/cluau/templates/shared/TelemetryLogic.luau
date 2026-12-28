@@ -97,7 +97,7 @@ end
 
 --- Returns the value to send ("Other" when a soft limit overflowed) or nil when the event must be dropped.
 function Budget.admit(self: Budget, category: Category, value: string): string?
-	local limit = TelemetryLogic.LIMITS[category]
+	local limit = (TelemetryLogic.LIMITS :: { [Category]: { max: number, overflow: string } })[category]
 	local seen = self._seen[category]
 	if seen == nil then
 		seen = {}

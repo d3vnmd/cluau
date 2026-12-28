@@ -1,6 +1,6 @@
 # Retention Design — Why Players Come Back (Without Manipulating Kids)
 
-> Last verified: 2026-12-27. Benchmarks: GameAnalytics 2025 Roblox report; policy: Roblox Creator Hub (paid random items, age-based accounts). Psychology sections are established game-design principles — present numbers as starting points, not laws.
+> Last verified: 2026-12-28 (platform tools §7 against Roblox/creator-docs: experience notifications, invite prompts, referral system). Benchmarks: GameAnalytics 2025 Roblox report; policy: Roblox Creator Hub (paid random items, age-based accounts). Psychology sections are established game-design principles — present numbers as starting points, not laws.
 
 Roblox's recommendation system rewards **low first-play bounce, playtime, and D1/D7 return** (polish-qa-launch.md §1). Most Roblox players are young: every hook here comes with an ethics line. If a hook only works by exploiting anxiety, it's out.
 
@@ -11,6 +11,7 @@ Roblox's recommendation system rewards **low first-play bounce, playtime, and D1
 4. First-session script
 5. Retention audit questions
 6. Red lines (never build)
+7. Platform retention tools (notifications, invites, referrals, events)
 
 ---
 
@@ -72,3 +73,23 @@ GameAnalytics 2025 medians: D1 10.3%, D7 1.6%, D30 0.5%; top 1%: D1 22.2%, D7 9.
 - Streaks that wipe everything on one missed day.
 - Paid random items without exact odds or without the restricted-player path.
 - Social pressure to spend ("your friends bought this").
+
+## 7. Platform retention tools
+
+| Tool | What it does | Rules that bite |
+|---|---|---|
+| **Experience notifications** (Open Cloud `POST /cloud/v2/users/{userId}/notifications`, or the Open Cloud Luau package from a server script) | a personalised message in the player's Roblox notification stream with a **Join** button; can be scheduled, listed and cancelled | only opted-in players **13+**; the game needs **≥ 100 visits** and no moderation; **one notification per user per day per experience**, and delivery is never guaranteed (spam prevention learns from engagement); messages are pre-approved notification strings created in Creator Dashboard; `launchData` ≤ 200 bytes |
+| Opt-in prompt | `ExperienceNotificationService:CanPromptOptInAsync()` then `:PromptOptIn()` (LocalScript) | ask right after a moment that makes the value obvious ("get told when your crops finish"), never on join |
+| Invite prompts | `SocialService:CanSendGameInviteAsync` → `PromptGameInvite(player, ExperienceInviteOptions)` | only from an explicit button press; custom invite message and `LaunchData` through `ExperienceInviteOptions` |
+| Friend referrals | invites carry a referral; the new player's `player:GetJoinData().ReferredByPlayerId` names the inviter | reward both sides once, server-side, after the newcomer does something real (finishes the tutorial), not on join |
+| Share links | `SocialService:PromptLinkSharingAsync` (not the deprecated `PromptLinkSharing`) for links that open a place/state | validate launch data on the server like any client input |
+| Experience events | `GetUpcomingExperienceEventsAsync`, `PromptRsvpToEventAsync` — scheduled events players can RSVP to | schedule real content (a boss, a drop), then show it in-game with a countdown |
+
+**Writing a notification that works** (docs' best practices): personal and actionable — *"You're 2 races away
+from the weekly challenge"*, *"Allie just beat your record on Tokyo Tour"* — never generic ads (*"New cars
+dropped!"*) or nagging (*"It's been a few days…"*). Schedule it for the moment the in-game thing actually
+happens (crops ready, energy full), cancel it if the player came back first, and deep-link with `launchData` to
+the place the message talks about. With one per day, spend it on the best reason to return that day.
+
+**Measure:** notification sends and joins (Creator Dashboard analytics), invite → join conversion, referral
+completions per 100 DAU, event RSVPs → attendance. Kill hooks that don't move D1/D7.

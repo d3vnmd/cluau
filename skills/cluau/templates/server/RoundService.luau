@@ -114,7 +114,7 @@ local function pickMap(): Model?
 		warn("[RoundService] Missing ServerStorage.Maps")
 		return nil
 	end
-	local options = {}
+	local options: { Model } = {}
 	for _, child in maps:GetChildren() do
 		if child:IsA("Model") and child:FindFirstChild("Spawns") then
 			table.insert(options, child)
@@ -276,7 +276,10 @@ local function loop()
 			return cancelled
 		end)
 		if not cancelled then
-			local ok, err = xpcall(runRound, debug.traceback)
+			local err = "?"
+			local ok = xpcall(runRound, function(message: any)
+				err = debug.traceback(tostring(message), 2)
+			end)
 			if not ok then
 				warn(`[RoundService] round crashed: {err}`)
 				disconnectRound()
